@@ -167,3 +167,12 @@ class ListBatchTests(unittest.TestCase):
         with patch.object(client, '_get', side_effect=[[row] * 100, [row]]) as get:
             self.assertEqual(len(client.get_list_items('owner','my-list')), 101)
         self.assertEqual([call.kwargs['params']['page'] for call in get.call_args_list], [1,2])
+
+    def test_saving_account_routes_preserves_hidden_legacy_list_config(self):
+        import web
+        legacy = SyncPair.from_dict({'pair_id':'legacy-list', 'source':'mdblist', 'target':'trakt', 'categories':['watchlist'], 'source_lists':['list:1']}).to_dict()
+        self.store.update_sync_pairs(self.pid, [legacy])
+        with patch.object(web, '_current_profile_id', return_value=self.pid), patch.object(web, '_profile_store', self.store):
+            response = web.app.test_client().post('/api/profile/pairs/save', json={'scope':'account','pairs':[]})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.pairs()[0]['pair_id'], 'legacy-list')

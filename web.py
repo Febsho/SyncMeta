@@ -5409,7 +5409,9 @@ def api_profile_pairs_save():
     try:
         if account_scope:
             normalized.extend(pair for pair in private.get("options", {}).get("sync_pairs", [])
-                              if pair.get("pair_id") in list_ids)
+                              if pair.get("pair_id") in list_ids or pair.get("target_list")
+                              or any(str(key).startswith(("list:", "custom:", "public:"))
+                                     for key in pair.get("source_lists", [])))
         profile = _profile_store.update_sync_pairs(profile_id, normalized)
     except KeyError:
         return _clear_session_cookie(_json_error("Profile not found", 404)[0]), 404
