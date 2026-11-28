@@ -1662,17 +1662,17 @@ class PmdbCollectionTargetTests(unittest.TestCase):
         self.assertEqual(client.created, [])
         self.assertEqual(client.added, [])
 
-    def test_simkl_custom_list_membership_can_write_to_pmdb_watchlist(self) -> None:
+    def test_simkl_custom_list_membership_does_not_write_to_pmdb_watchlist(self) -> None:
         from src.providers import PmdbAdapter, SIMKL_CUSTOM_LIST_FLAG
         client = self.FakePmdbClient()
         adapter = PmdbAdapter(client)
         item = {**_movie("42"), SIMKL_CUSTOM_LIST_FLAG: True, "_syncmeta_planned": False}
 
-        self.assertTrue(adapter.accepts(CATEGORY_WATCHLIST, item))
+        self.assertFalse(adapter.accepts(CATEGORY_WATCHLIST, item))
         result = adapter.add(CATEGORY_WATCHLIST, [item])
 
-        self.assertEqual(result["added"], 1)
-        self.assertEqual(client.added, [("collection-id", [{"tmdb_id": 42, "media_type": "movie"}])])
+        self.assertEqual(result["added"], 0)
+        self.assertEqual(client.added, [])
 
 
 class MdbListProviderTests(unittest.TestCase):

@@ -1928,7 +1928,7 @@ class PmdbAdapter(ProviderAdapter):
             return True
         if destination.startswith("list:") or destination == "picks":
             return True
-        return is_planned(item) is True or bool(item.get(SIMKL_CUSTOM_LIST_FLAG))
+        return is_planned(item) is True
 
     def add(
         self, category: str, items: list[dict], target_list: str = "",
@@ -1952,24 +1952,29 @@ class PmdbAdapter(ProviderAdapter):
                     continue
                 payload.append({"tmdb_id": int(tmdb_id), "media_type": item.get("media_type") or "movie"})
             if payload:
-                self._client.add_items_to_list_batch(list_id, payload)
-                totals["added"] += len(payload)
+                results = self._client.add_items_to_list_batch(list_id, payload)
+                if isinstance(results, list):
+                    added = sum(1 for result in results if isinstance(result, dict) and result.get("success"))
+                    totals["added"] += added
+                    totals["not_found"] += max(0, len(payload) - added)
+                    if added != len(payload):
+                        raise RuntimeError(f"PublicMetaDB added {added} of {len(payload)} items to the selected list")
+                else:  # Compatibility with older API client stubs.
+                    totals["added"] += len(payload)
             return totals
         if category == CATEGORY_WATCHLIST:
             # The native watchlist is a plan-to-watch list, so only plan-to-watch
-            # sources may write to it. An explicitly selected SIMKL Custom List
-            # is also accepted as a deliberate route into this destination.
+            # sources may write to it. Custom lists belong in named destinations.
             # Several things map onto this category
             # without meaning it — a curated MDBList list, a Trakt personal list,
             # Picks — and letting them through is what filled a watchlist with
             # thousands of titles nobody planned to watch. An item whose source
-            # never declared either way is still allowed: it may predate the
-            # flag, and silently dropping it would be the opposite failure.
+            # never declared either way is not safe to interpret as planned.
             # A named destination list is exempt; there the user chose the list.
             original_items = items
             items = [
                 item for item in original_items
-                if is_planned(item) is True or item.get(SIMKL_CUSTOM_LIST_FLAG)
+                if is_planned(item) is True
             ]
             not_planned = len(original_items) - len(items)
             if not_planned:
@@ -1991,8 +1996,15 @@ class PmdbAdapter(ProviderAdapter):
                     continue
                 payload.append({"tmdb_id": int(tmdb_id), "media_type": item.get("media_type") or "movie"})
             if payload:
-                self._client.add_items_to_list_batch(list_id, payload)
-                totals["added"] += len(payload)
+                results = self._client.add_items_to_list_batch(list_id, payload)
+                if isinstance(results, list):
+                    added = sum(1 for result in results if isinstance(result, dict) and result.get("success"))
+                    totals["added"] += added
+                    totals["not_found"] += max(0, len(payload) - added)
+                    if added != len(payload):
+                        raise RuntimeError(f"PublicMetaDB added {added} of {len(payload)} items to its watchlist")
+                else:  # Compatibility with older API client stubs.
+                    totals["added"] += len(payload)
             return totals
         if category == CATEGORY_HISTORY:
             # A show row with no episode would be stored as a series-level play
