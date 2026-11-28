@@ -46,7 +46,7 @@ CATEGORY_LABELS = {
     CATEGORY_WATCHLIST: "Watchlist / Plan to Watch",
     CATEGORY_HISTORY: "Watch History",
     CATEGORY_COLLECTION: "Completed / Collection",
-    CATEGORY_RESUME: "Resume Progress",
+    CATEGORY_RESUME: "Continue Watching",
     CATEGORY_DROPPED: "Dropped Shows",
 }
 

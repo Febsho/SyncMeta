@@ -29,14 +29,24 @@ scheduleSimklPinCheck:()=>assert.fail('Must not re-poll after approval')};
 vm.createContext(ctx);vm.runInContext(fn('    async function checkSimklPin()', '    async function checkTraktDevice()'),ctx);
 await ctx.checkSimklPin();assert.equal(statuses.at(-1),'Connected · AUTH V2');
 ''')
-    def test_anilist_reserves_popup_before_network_and_uses_token_flow(self):
+    def test_anilist_uses_direct_link_without_blank_window_or_fetch(self):
         self.run_js('''
-const events=[];const nodes={'anilist-client-id':{value:'client'},'btn-anilist-auth':{},'anilist-auth-box':{classList:{remove:()=>{}}}};
-const ctx={el:id=>nodes[id],hostedOAuth:{},beginConnectionAuth:()=>{},reserveAuthWindow:()=>{events.push('popup');return {}},
-apiPost:async(url,data)=>{events.push('request');assert.equal(data.flow,'token');return {ok:true,data:{authorize_url:'https://example.invalid/auth'}}},
-navigateAuthWindow:()=>events.push('navigate'),closeUnusedAuthWindow:()=>{},setAniListAuthStatus:()=>{},formatApiError:()=>{}};
-vm.createContext(ctx);vm.runInContext(fn('    async function startAniListAuth()', '    function openAniListVerification()'),ctx);
-await ctx.startAniListAuth();assert.deepEqual(events,['popup','request','navigate']);assert.equal(nodes['btn-anilist-auth'].disabled,false);
+const nodes={'anilist-client-id':{value:'manual id'},'anilist-open-link':{},'anilist-auth-box':{classList:{remove:()=>{}}}};
+const ctx={el:id=>nodes[id],hostedOAuth:{},beginConnectionAuth:()=>{},openConnectionAdvanced:()=>{},
+window:{location:{origin:'http://localhost'},open:()=>assert.fail('Anchor must use native navigation')},
+apiPost:()=>assert.fail('No async request before navigation'),setAniListAuthStatus:()=>{}};
+vm.createContext(ctx);vm.runInContext(fn('    function prepareAniListAuth()', '    async function copyAniListAuthUrl()'),ctx);
+const link={};assert.equal(ctx.prepareAniListAuthLink(link),true);
+assert.equal(link.href,'http://localhost/api/anilist/auth/open?client_id=manual%20id');
+assert.equal(nodes['anilist-open-link'].href,link.href);
+''')
+    def test_navigating_popup_is_not_closed_before_navigation_commits(self):
+        self.run_js('''
+let closed=false;const popup={closed:false,location:{href:'about:blank',replace:()=>{}},close:()=>{closed=true}};
+const ctx={WeakSet,window:{open:()=>popup}};vm.createContext(ctx);
+vm.runInContext(fn('    const navigatingAuthWindows', '    function prepareAniListAuth()'),ctx);
+ctx.navigateAuthWindow(popup,'https://example.invalid');ctx.closeUnusedAuthWindow(popup);assert.equal(closed,false);
+const unused={closed:false,close:()=>{closed=true}};ctx.closeUnusedAuthWindow(unused);assert.equal(closed,true);
 ''')
     def test_anilist_approval_updates_username_and_saved_token_state(self):
         self.run_js('''

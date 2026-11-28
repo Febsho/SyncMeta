@@ -856,7 +856,7 @@ from their public site favicons; the SIMKL mark comes from
 ### Service-to-service workspace
 
 The interface uses a monochrome theme. **Sync** handles account watchlists, watched
-history, completed/collection state and dropped shows, with capability-aware
+history, Continue Watching and dropped shows, with capability-aware
 selection and a route preview. **Lists** handles named custom lists separately,
 with public custom-list search on Trakt and MDBList and account-list search on
 other connected providers. Select up to 20 lists across searches and services;
@@ -909,3 +909,15 @@ expired/denied codes stop polling and rate limits increase the wait. MDBList val
 its secret before opening consent and checks the returned callback state. Connection
 checks for SIMKL, Trakt and MDBList retain token refresh support and save renewed tokens.
 PublicMetaDB and TMDB continue using API-key validation.
+
+Continue Watching synchronizes paused movie/episode playback positions between
+Trakt, SIMKL, MDBList and PublicMetaDB where their APIs accept them. AniList does
+not expose this playback capability, so that choice is disabled for AniList routes.
+Watchlist / Plan to Watch remains a separate, capability-aware account category.
+Completed / Collection is retired from account Sync. Old native collection categories
+are not executed or converted into progress; named-list membership in Lists is preserved.
+
+AniList Connect uses a normal browser link through `/api/anilist/auth/open`, so it
+can follow the provider redirect without opening and immediately closing a blank
+window. The token entry remains visible in SyncMeta while authorization happens
+in the other tab. SIMKL/Trakt popup cleanup also leaves a navigating window open.

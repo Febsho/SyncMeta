@@ -1508,7 +1508,7 @@
           <div class="panel-body">
             <div class="sync-builder" id="multi-source-builder">
               <div class="sync-builder-head"><div><div class="sync-builder-title">Choose what stays in sync</div><div class="sync-builder-copy">Choose a destination, select your sources, then pick compatible account data. Review the exact routes before saving.</div></div><span class="pair-badge">Service to service</span></div>
-              <div class="sync-scope-note"><strong>Account data</strong><span>Watch history, Plan to Watch, Completed / Collection and Dropped. Looking for a custom list? <button type="button" class="text-button" onclick="switchView('lists')">Open Lists →</button></span></div>
+              <div class="sync-scope-note"><strong>Account data</strong><span>Watch History, Watchlist / Plan to Watch, Continue Watching and Dropped. Looking for a custom list? <button type="button" class="text-button" onclick="switchView('lists')">Open Lists →</button></span></div>
               <div class="sync-builder-grid">
                 <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">1</span>Destination</div><select id="multi-sync-target" aria-label="Sync destination"></select></div>
                 <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">2</span>Sources</div><div class="sync-source-grid" id="multi-sync-sources"></div></div>
@@ -1912,13 +1912,13 @@
                   </div>
                   <div class="form-row"><label for="anilist-access-token">Access Token</label><input type="password" id="anilist-access-token" placeholder="Filled in after you connect" autocomplete="off"><div class="hint">A username alone is enough to <strong>read</strong> a public list. A token is only needed to <strong>write</strong> to AniList &mdash; private lists, or using AniList as a sync-pair target.</div></div>
                   <div class="actions-bar" style="margin-top:0">
-                    <button class="btn btn-sm" id="btn-anilist-auth" onclick="startAniListAuth()">Connect AniList</button>
+                    <a class="btn btn-sm" id="btn-anilist-auth" href="/api/anilist/auth/open" target="_blank" rel="noopener" onclick="return prepareAniListAuthLink(this)">Connect AniList</a>
                     <span class="actions-meta" id="anilist-auth-status">Optional: connect only if SyncMeta needs permission to write to AniList.</span>
                   </div>
                   <div class="auth-box hidden" id="anilist-auth-box">
                     <div class="actions-meta"><strong>1.</strong> Open AniList and approve access. <strong>2.</strong> Copy the access token AniList displays. <strong>3.</strong> Return here and finish connecting.</div>
                     <div class="actions-bar" style="margin-top:8px">
-                      <button class="btn btn-sm" type="button" onclick="openAniListVerification()">Open AniList</button>
+                      <a class="btn btn-sm" id="anilist-open-link" href="/api/anilist/auth/open" target="_blank" rel="noopener">Open AniList</a>
                       <button class="btn btn-sm" type="button" onclick="copyAniListAuthUrl()">Copy Link</button>
                     </div>
                     <div class="form-row" style="margin-top:8px;margin-bottom:0">
@@ -2715,49 +2715,47 @@
       invalidateStatusFetch();
     }
 
+    const navigatingAuthWindows = new WeakSet();
     function reserveAuthWindow() {
       const popup = window.open('about:blank', '_blank');
       if (popup) popup.opener = null;
       return popup;
     }
     function navigateAuthWindow(popup, url) {
-      if (popup && !popup.closed) { popup.location.replace(url); return true; }
+      if (popup && !popup.closed) { navigatingAuthWindows.add(popup); popup.location.replace(url); return true; }
       return false; // The explicit Open button remains usable if popups are blocked.
     }
     function closeUnusedAuthWindow(popup) {
-      try { if (popup && !popup.closed && popup.location.href === 'about:blank') popup.close(); } catch {}
+      try { if (popup && !popup.closed && !navigatingAuthWindows.has(popup)) popup.close(); } catch {}
     }
 
-    async function startAniListAuth() {
-      const btn = el('btn-anilist-auth');
+    function prepareAniListAuth() {
       const clientId = el('anilist-client-id').value.trim();
       if (!hostedOAuth.anilist && !clientId) {
+        openConnectionAdvanced('anilist', true);
         setAniListAuthStatus('Enter your AniList client ID from developer settings first.', true);
-        return;
+        return '';
       }
-      if (btn) { btn.disabled = true; btn.textContent = 'Starting...'; }
       beginConnectionAuth();
-      const popup = reserveAuthWindow();
-      try {
-        const result = await apiPost('/api/anilist/auth/start', { client_id: clientId, flow: 'token' });
-        if (!result.ok) {
-          setAniListAuthStatus(formatApiError(result.data, 'Could not start AniList auth.'), true);
-          return;
-        }
-        anilistAuthUrl = result.data.authorize_url || '';
-        el('anilist-auth-box').classList.remove('hidden');
-        setAniListAuthStatus('Approve access on AniList, then paste the complete access token shown there.', false);
-        navigateAuthWindow(popup, anilistAuthUrl);
-      } catch {
-        setAniListAuthStatus('Network error while starting AniList auth.', true);
-      } finally {
-        closeUnusedAuthWindow(popup);
-        if (btn) { btn.disabled = false; btn.textContent = 'Connect AniList'; }
-      }
+      openConnectionAdvanced('anilist', false);
+      const query = clientId && !hostedOAuth.anilist ? '?client_id=' + encodeURIComponent(clientId) : '';
+      anilistAuthUrl = window.location.origin + '/api/anilist/auth/open' + query;
+      el('anilist-open-link').href = anilistAuthUrl;
+      el('anilist-auth-box').classList.remove('hidden');
+      setAniListAuthStatus('Approve access on AniList, then paste the complete access token shown there. If no tab opens, use Open AniList below.', false);
+      return anilistAuthUrl;
     }
 
-    function openAniListVerification() {
-      if (anilistAuthUrl) window.open(anilistAuthUrl, '_blank', 'noopener');
+    function prepareAniListAuthLink(link) {
+      const url = prepareAniListAuth();
+      if (!url) return false;
+      link.href = url;
+      return true; // Let the browser follow a real link, including in-app browsers.
+    }
+
+    function startAniListAuth() {
+      const url = prepareAniListAuth();
+      if (url) window.open(url, '_blank', 'noopener');
     }
 
     async function copyAniListAuthUrl() {
@@ -3752,6 +3750,7 @@
         const label = configured ? 'Configure' : (provider === 'pmdb' ? 'Add API key' : 'Configure TMDB');
         return `<button class="btn btn-sm btn-primary" type="button" onclick="openConnectionAdvanced('${provider}', true)">${label}</button>`;
       }
+      if (provider === 'anilist' && (needsReconnect || !configured)) return `<a class="btn btn-sm btn-primary" href="/api/anilist/auth/open" target="_blank" rel="noopener" onclick="return prepareAniListAuthLink(this)">${needsReconnect ? 'Reconnect' : 'Connect'} AniList</a>`;
       if (needsReconnect) return `<button class="btn btn-sm btn-primary" type="button" onclick="reconnectProvider('${provider}')">Reconnect ${esc(CONNECTION_LABELS[provider])}</button>`;
       if (!configured) return `<button class="btn btn-sm btn-primary" type="button" onclick="connectProvider('${provider}')">Connect ${esc(CONNECTION_LABELS[provider])}</button>`;
       return `<button class="btn btn-sm" type="button" onclick="openConnectionAdvanced('${provider}', false)">Configure</button>`;
@@ -4752,7 +4751,7 @@
     // Driven entirely off /status: the public profile already carries both the
     // pair definitions (options.sync_pairs) and their last outcomes, so showing
     // them here costs no extra request.
-    const PAIR_CATEGORY_LABELS = { watchlist: 'Watchlist', collection: 'Collection', history: 'History', resume: 'Resume Progress', dropped: 'Dropped Shows' };
+    const PAIR_CATEGORY_LABELS = { watchlist: 'Watchlist', collection: 'Collection', history: 'History', resume: 'Continue Watching', dropped: 'Dropped Shows' };
     // The dashboard renders before the pair editor has ever been opened, so it
     // cannot rely on pairsState.providers for names.
     const PROVIDER_DASH_LABELS = {
@@ -4873,7 +4872,7 @@
       const options = ((profile && profile.options) || {});
       const listRouteIds = new Set((options.list_sync_routes || [])
         .map(route => route && (route.pair_id || route.id)).filter(Boolean));
-      const rawPairs = (options.sync_pairs || []).filter(pair => !listRouteIds.has(pair.pair_id) && pair.source !== 'library' && pair.target !== 'library' && !pair.target_list && !(pair.source_lists || []).some(key => /^(list|custom|public):/.test(key)));
+      const rawPairs = (options.sync_pairs || []).filter(pair => !listRouteIds.has(pair.pair_id) && pair.source !== 'library' && pair.target !== 'library' && !pair.target_list && !(pair.source_lists || []).some(key => /^(list|custom|public):/.test(key))).map(pair => ({...pair, categories: (pair.categories || []).filter(key => key !== 'collection')})).filter(pair => pair.categories.length);
       const schedule = (profile && profile.pair_sync_schedule) || {};
       const pairs = rawPairs.map(pair => {
         const scheduled = schedule[pair.pair_id];
@@ -9441,7 +9440,10 @@
 
     function profilePairs(profile) {
       const pairs = ((profile || {}).options || {}).sync_pairs;
-      return Array.isArray(pairs) ? pairs.filter(p => p && p.source && p.target && p.source !== 'library' && p.target !== 'library') : [];
+      return Array.isArray(pairs) ? pairs.filter(p => p && p.source && p.target && p.source !== 'library' && p.target !== 'library')
+        .map(pair => pair.target_list || (pair.source_lists || []).some(key => /^(list|custom|public):/.test(key))
+          ? pair : {...pair, categories: (pair.categories || []).filter(key => key !== 'collection')})
+        .filter(pair => (pair.categories || []).length) : [];
     }
 
     // ✓ Synced / ↻ Syncing / ! Attention / ✕ Failed — per edge, from the pair's
@@ -9488,7 +9490,7 @@
       if (!pairs.length) {
         body.innerHTML = `<div class="empty-state">
           <div class="empty-state-title">No sync routes yet</div>
-          <div class="empty-state-copy">A route copies watchlists, collections or history from one service to another. Connect a service, then create your first route.</div>
+          <div class="empty-state-copy">A route copies watchlists, watch history or Continue Watching between services. Connect a service, then create your first route.</div>
           <div class="actions-bar" style="justify-content:center">
             <button class="btn btn-primary" type="button" onclick="switchView('sync')">Create a route</button>
             <button class="btn" type="button" onclick="switchView('connections')">Connect a service</button>
@@ -10479,7 +10481,7 @@
     const PREVIEW_ROWS_PER_GROUP = 25;
     const CATEGORY_LABELS = {
       watchlist: 'Watchlist', collection: 'Collection',
-      history: 'Watch history', resume: 'Resume', dropped: 'Dropped Shows',
+      history: 'Watch history', resume: 'Continue Watching', dropped: 'Dropped Shows',
     };
 
     function openPlanPreviewDialog(plans, verdicts) {
@@ -11247,7 +11249,7 @@
       if (!source || !target) return [];
       const reads = new Set(source.reads || []);
       const writes = new Set(target.writes || []);
-      return (pairsState.categories || []).filter(category => reads.has(category.key) && writes.has(category.key));
+      return (pairsState.categories || []).filter(category => ACCOUNT_CATEGORY_COPY[category.key] && reads.has(category.key) && writes.has(category.key));
     }
 
     function serviceMark(key) {
@@ -11257,9 +11259,9 @@
     }
 
     const ACCOUNT_CATEGORY_COPY = {
-      watchlist: ['Plan to Watch', 'Saved titles you intend to watch.'],
+      watchlist: ['Watchlist / Plan to Watch', 'Saved titles you intend to watch.'],
       history: ['Watch History', 'Watched movies and individual episodes.'],
-      collection: ['Completed / Collection', 'The service’s completed or collection state.'],
+      resume: ['Continue Watching', 'Paused movies and episodes, including their playback position.'],
       dropped: ['Dropped', 'Shows you stopped watching.'],
     };
 
@@ -11285,8 +11287,8 @@
       categoriesNode.innerHTML = Object.entries(ACCOUNT_CATEGORY_COPY).map(([key, copy]) => {
         const compatible = selected.filter(source => quickSyncSupportedCategories(source, targetNode.value).some(category => category.key === key));
         const supported = compatible.length > 0;
-        const checked = supported && (previousCategories.size ? previousCategories.has(key) : ['history', 'watchlist'].includes(key));
-        return `<label class="sync-choice category-choice"><input type="checkbox" value="${key}" data-multi-category ${checked ? 'checked' : ''} ${supported ? '' : 'disabled'}><span class="category-symbol" aria-hidden="true">${({history:'↻',watchlist:'+',collection:'✓',dropped:'−'})[key]}</span><span><strong>${copy[0]}</strong><small>${copy[1]}</small><small class="category-coverage">${selected.length ? `${compatible.length} of ${selected.length} sources supported` : 'Select a source above'}</small></span><span class="choice-check" aria-hidden="true">✓</span></label>`;
+        const checked = supported && (previousCategories.size ? previousCategories.has(key) : ['history', 'watchlist', 'resume'].includes(key));
+        return `<label class="sync-choice category-choice"><input type="checkbox" value="${key}" data-multi-category ${checked ? 'checked' : ''} ${supported ? '' : 'disabled'}><span class="category-symbol" aria-hidden="true">${({history:'✓',watchlist:'+',resume:'▶',dropped:'−'})[key]}</span><span><strong>${copy[0]}</strong><small>${copy[1]}</small><small class="category-coverage">${selected.length ? `${compatible.length} of ${selected.length} sources supported` : 'Select a source above'}</small></span><span class="choice-check" aria-hidden="true">✓</span></label>`;
       }).join('');
       const requested = Array.from(categoriesNode.querySelectorAll('input:checked')).map(node => node.value);
       const routes = selected.map(source => ({source, categories: quickSyncSupportedCategories(source, targetNode.value).filter(category => requested.includes(category.key))}));
@@ -12228,11 +12230,12 @@
       pairsState = {
         pairs: (Array.isArray(result.data.pairs) ? result.data.pairs : []).filter(pair => pair.source !== 'library' && pair.target !== 'library' && !pair.target_list && !(pair.source_lists || []).some(key => /^(list|custom|public):/.test(key))).map(pair => ({
           ...pair,
+          categories: (pair.categories || []).filter(key => ['watchlist','history','resume','dropped'].includes(key)),
           auto_sync: !!pair.auto_sync,
           interval_seconds: Math.max(43200, Number(pair.interval_seconds || 43200)),
-        })),
+        })).filter(pair => pair.categories.length),
         providers: Array.isArray(result.data.providers) ? result.data.providers : [],
-        categories: (Array.isArray(result.data.categories) ? result.data.categories : []).filter(category => ['watchlist', 'history', 'collection', 'dropped'].includes(category.key)),
+        categories: (Array.isArray(result.data.categories) ? result.data.categories : []).filter(category => ['watchlist', 'history', 'resume', 'dropped'].includes(category.key)),
         removal_modes: Array.isArray(result.data.removal_modes) ? result.data.removal_modes : [],
         pair_modes: Array.isArray(result.data.pair_modes) ? result.data.pair_modes : [],
         two_way_removal_modes: Array.isArray(result.data.two_way_removal_modes)

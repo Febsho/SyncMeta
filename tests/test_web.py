@@ -2665,7 +2665,7 @@ class WebTests(unittest.TestCase):
             "media_types": ["shows", "movies", "anime"],
             "sync_pairs": [{
                 "pair_id": "simkl-pmdb", "source": "simkl", "target": "pmdb",
-                "categories": ["collection"], "enabled": True,
+                "categories": ["resume"], "enabled": True,
             }],
         })
 

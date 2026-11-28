@@ -1420,7 +1420,15 @@ def _sync_pairs_from_config(config: AppConfig) -> list:
         if raw.get("source") == "library" or raw.get("target") == "library":
             continue
         try:
-            pairs.append(SyncPair.from_dict(raw))
+            pair = SyncPair.from_dict(raw)
+            named_source = any(str(key).startswith(("list:", "custom:", "public:")) for key in pair.source_lists)
+            if not pair.target_list and not named_source:
+                # Retired account collections must not keep running invisibly.
+                # Named list membership retains its existing collection semantics.
+                pair.categories = [key for key in pair.categories if key != "collection"]
+                if not pair.categories:
+                    continue
+            pairs.append(pair)
         except (ValueError, TypeError) as exc:
             logger.warning("Ignoring invalid sync pair %r: %s", raw, exc)
     return pairs
@@ -2468,6 +2476,19 @@ def api_simkl_v1_pin_check():
     except Exception as exc:
         return _json_error(f"Failed to check SIMKL AUTH V1 PIN auth: {exc}", 400, provider="SIMKL")
     return jsonify({"status": "approved", "access_token": check["access_token"]} if check.get("result") == "OK" and check.get("access_token") else {"status": "pending", "message": check.get("message", "")})
+
+
+@app.route("/api/anilist/auth/open", methods=["GET"])
+def api_anilist_auth_open():
+    """Navigate directly from a user click, without a disposable blank popup."""
+    app_credentials = _resolved_oauth_app("anilist", _current_private_profile())
+    client_id = str(app_credentials["client_id"] if app_credentials["hosted"] else
+                    request.args.get("client_id") or app_credentials["client_id"]).strip()
+    if not client_id:
+        return _json_error("AniList client ID is required. Configure it in Connections first.", 400)
+    response = redirect(anilist_build_authorize_url(client_id, response_type="token"))
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/api/anilist/auth/start", methods=["POST"])
@@ -5372,8 +5393,8 @@ def api_profile_pairs_save():
             return _json_error("Edit this route from Lists", 400, pair_index=index)
         if account_scope and (pair.target_list or any(str(key).startswith(("list:", "custom:", "public:")) for key in pair.source_lists)):
             return _json_error("Custom lists belong in the Lists tab", 400, pair_index=index)
-        if account_scope and "resume" in pair.categories:
-            return _json_error("Choose account statuses or watch history in Sync", 400, pair_index=index)
+        if account_scope and "collection" in pair.categories:
+            return _json_error("Completed / Collection is no longer available in Sync. Choose Continue Watching or Watchlist instead.", 400, pair_index=index)
         source_type = ADAPTER_TYPES.get(pair.source)
         target_type = ADAPTER_TYPES.get(pair.target)
         if source_type is None or target_type is None:
