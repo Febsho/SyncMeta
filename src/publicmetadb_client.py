@@ -677,7 +677,7 @@ class PublicMetaDBClient:
         page = 1
         while True:
             resp = self._get(f"/api/external/lists/{list_id}/items", params={
-                "page": page, "perPage": 500,
+                "page": page, "perPage": 100,
             })
             if not resp:
                 break
