@@ -1178,7 +1178,21 @@
       *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
         transition-duration:.001ms!important;scroll-behavior:auto!important}
     }
-  </style>
+
+    .list-search-results{max-height:360px;overflow:auto;border:1px solid var(--z800);border-radius:12px;margin-top:12px}
+    .list-result{display:flex;gap:12px;align-items:center;padding:14px;cursor:pointer;border-bottom:1px solid var(--z800)}
+    .list-result:last-child{border-bottom:0}.list-result:has(input:checked){background:var(--z800)}
+    .list-editor .list-result input[type="checkbox"]{width:18px;height:18px;min-height:18px;padding:0;flex:0 0 18px;accent-color:var(--z100)}
+    .list-result span,.list-selected-row span{min-width:0}.list-result strong{display:block;overflow-wrap:anywhere}
+    .list-result small,.list-selected-row small{display:block;color:var(--z400);margin-top:4px}
+    .list-selection-head,.list-selected-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+    .list-selected-row{padding:12px;border:1px solid var(--z800);border-radius:10px;margin-top:8px}
+    .list-selected-row>span{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+    .list-selected{margin-bottom:16px}.list-flow-grid>section{min-width:0}
+    #list-sync-error{margin:14px 0;color:var(--z300);overflow-wrap:anywhere}
+    @media(max-width:600px){.list-selected-row{align-items:flex-start}.list-selected-row .btn{padding:6px}.list-flow-grid{grid-template-columns:1fr}}
+
+</style>
 <style>
     /* Clearer surfaces, consistent controls and accessible motion. */
     .app-section{padding-top:28px}
@@ -1297,7 +1311,7 @@
     .list-editor{padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--z950)}
     .list-editor-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px}
     .list-editor-head h2{font-size:20px;letter-spacing:-.025em;color:var(--z100);font-weight:650}.list-editor-head p{font-size:12px;color:var(--z400);margin-top:6px;line-height:1.6}
-    .list-flow-grid{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:16px;align-items:start}
+    .list-flow-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
     .list-flow-arrow{align-self:center;text-align:center;color:var(--z500)}
     .list-field{display:block;font-size:11px;color:var(--z400);margin:0 0 14px}.list-field>span{display:block;margin-bottom:7px;font-weight:600;color:var(--z300)}
     .list-field input,.list-field select{margin-top:0}.list-editor select[size]{min-height:178px;padding:6px}.list-editor select[size] option{padding:9px;border-radius:5px}
@@ -2808,15 +2822,9 @@
       const node = el('profile-quick-setup');
       const needsSetup = !sessionProfileId || onboardingCompleted === false;
       if (node) node.style.display = needsSetup ? '' : 'none';
-      if (needsSetup && !onboardingAutoOpened && storageGet(ENTERED_KEY)
-          && el('app').classList.contains('active')
-          && el('quick-login-dialog').classList.contains('hidden')) {
-        setTimeout(() => {
-          if (onboardingAutoOpened || !el('quick-login-dialog').classList.contains('hidden')) return;
-          onboardingAutoOpened = true;
-          openOnboardingWizard();
-        }, 0);
-      }
+      // Setup is opened only by an explicit button. Auth hydration and delayed
+      // status responses must never launch it again during login.
+
     }
 
     function restoreOnboardingProviderCards() {
@@ -4235,142 +4243,124 @@
       }
     }
 
-    let listEditorState = {};
+    let listEditorState = {selected: new Map()};
     async function openListSyncEditor() {
       const editor = el('list-sync-editor');
       if (!editor) return;
       editor.style.display = '';
-      editor.innerHTML = '<div class="list-editor"><span class="spinner"></span> Loading your custom lists…</div>';
+      editor.innerHTML = '<div class="list-editor"><span class="spinner"></span> Loading services…</div>';
       try {
-        const result = await apiPost('/api/profile/list-sync/capabilities', {});
-        if (!result.ok) throw new Error(formatApiError(result.data, 'Could not load custom lists.'));
-        const sources = result.data.sources || [];
-        const destinations = result.data.destinations || [];
-        const creators = result.data.creatable || [];
-        const sourceProviders = [...new Set(sources.map(row => row.provider))];
-        const targetProviders = [...new Set([...destinations.map(row => row.provider), ...creators.map(row => row.provider)])];
+        const response = await apiPost('/api/profile/list-sync/capabilities', {});
+        if (!response.ok) throw new Error(formatApiError(response.data, 'Could not load services.'));
+        const data = response.data;
+        const selected = listEditorState.selected || new Map();
+        listEditorState.selected = selected;
+        const providers = (data.search_providers || []).map(row => row.provider);
         const options = keys => keys.map(key => `<option value="${escAttr(key)}">${esc(providerLabel(key))}</option>`).join('');
-        const notices = (result.data.notices || []).map(row => `<div class="list-editor-notice">${esc(providerLabel(row.provider))}: ${esc(row.message)}</div>`).join('');
         editor.innerHTML = `<div class="list-editor">
-          <div class="list-editor-head"><div><h2>Connect two custom lists</h2><p>Membership only. Watch dates and account statuses stay in Sync.</p></div><button class="btn btn-sm" id="list-editor-cancel" type="button">Cancel</button></div>
-          ${notices}
-          ${!sources.length ? '<div class="list-editor-notice">No custom source lists found. Connect a service or create a list there first. SIMKL requires PRO/VIP and AUTH V2.</div>' : ''}
+          <div class="list-editor-head"><div><h2>Connect custom lists</h2><p>Find lists, select several, and create a matching destination for each. Media types are detected automatically.</p></div><button class="btn btn-sm" id="list-editor-cancel" type="button">Close</button></div>
           <div class="list-flow-grid">
-            <div><label class="list-field"><span>1 · Source service</span><select id="list-source-provider"><option value="">Choose a service</option>${options(sourceProviders)}</select></label>
-              <label class="list-field"><span>Find a list</span><input type="search" id="list-source-search" placeholder="Search your custom lists…" autocomplete="off"></label>
-              <label class="list-field"><span>Source list</span><select id="list-sync-source" size="5" aria-label="Source custom list"></select></label></div>
-            <div class="list-flow-arrow" aria-hidden="true">→</div>
-            <div><label class="list-field"><span>2 · Destination service</span><select id="list-destination-provider"><option value="">Choose a service</option>${options(targetProviders)}</select></label>
-              <label class="list-field"><span>Destination list</span><select id="list-sync-destination" aria-label="Destination custom list"></select></label>
-              <button class="btn btn-sm" type="button" id="list-new-toggle">Create a destination list</button>
-              <div class="list-create-inline" id="list-new-form" hidden>
-                <label class="list-field"><span>List name</span><input id="list-new-name" placeholder="Weekend Movies" maxlength="100"></label>
-                <label class="list-field" id="list-new-media-field"><span>SIMKL media type</span><select id="list-new-media"><option value="movies">Movies</option><option value="tv">TV shows</option><option value="anime">Anime</option></select></label>
-                <label class="list-field"><span>Visibility</span><select id="list-new-privacy"><option value="private">Private</option><option value="public">Public</option></select></label>
-                <button class="btn btn-sm" type="button" id="list-new-create">Create list</button>
-              </div>
-            </div>
+            <section><label class="list-field"><span>1 · Find source lists</span><select id="list-source-provider">${options(providers)}</select></label>
+              <div style="display:flex;gap:8px"><input class="input" type="search" id="list-source-search" placeholder="Search lists…" aria-label="Search source lists" style="min-width:0;flex:1"><button class="btn" type="button" id="list-search-button">Search</button></div>
+              <p class="muted" id="list-search-hint"></p><div id="list-search-results" class="list-search-results" aria-live="polite"></div>
+            </section>
+            <section><label class="list-field"><span>2 · Destination service</span><select id="list-destination-provider">${options((data.creatable || []).map(row => row.provider))}</select></label>
+              <label class="list-field"><span>Destination lists</span><select id="list-target-mode"><option value="new">Create a matching list for each source</option><option value="existing">Use an existing list (one source)</option></select></label>
+              <div id="list-existing-fields" hidden><label class="list-field"><span>Search your writable lists</span><input type="search" id="list-target-search" placeholder="Filter destination lists…"></label><label class="list-field"><span>Existing destination</span><select id="list-existing-target"></select></label></div>
+              <label class="list-field" id="list-privacy-field"><span>Visibility of new lists</span><select id="list-visibility"><option value="private">Private · Only you</option><option value="public">Public · Visible on the destination service</option></select></label>
+              <label class="list-field"><span>Sync behavior</span><select id="list-sync-mode"><option value="add_only">Add missing titles</option><option value="managed_sync">Keep SyncMeta-managed titles in sync</option><option value="two_way">Two-way · Own writable lists only</option><option value="snapshot_once">Copy once · Manual</option></select></label>
+              <label class="list-field"><span>Schedule</span><select id="list-sync-interval"><option value="0">Manual</option><option value="43200">Every 12 hours · SIMKL daily</option><option value="86400">Daily</option></select></label>
+            </section>
           </div>
-          <div class="list-settings-grid">
-            <label class="list-field"><span>3 · Behavior</span><select id="list-sync-mode"><option value="add_only">Add new items only</option><option value="managed_sync">Sync managed additions and removals</option><option value="snapshot_once">Copy once</option><option value="two_way">Two-way membership sync</option></select></label>
-            <label class="list-field"><span>Schedule</span><select id="list-sync-interval"><option value="0">Manual</option><option value="43200">Every 12 hours</option><option value="86400">Daily</option></select></label>
-            <label class="list-field"><span>Route name · optional</span><input id="list-sync-name" placeholder="Automatically named"></label>
-          </div>
-          <div id="list-sync-mode-note" class="list-route-summary"></div>
-          <div class="list-editor-foot"><div class="list-route-summary" id="list-sync-summary" role="status">Choose your source and destination lists.</div><button class="btn btn-primary" type="button" id="btn-list-sync-create-submit" disabled>Create list route</button></div>
-          <div class="list-editor-error" id="list-sync-error" role="alert"></div>
+          <div class="list-selection-head"><strong id="list-selected-count">Selected lists</strong><button class="btn btn-sm" id="list-clear-selection" type="button">Clear</button></div>
+          <div id="list-selected" class="list-selected"></div>
+          <div class="list-editor-notice">Each selected list gets its own destination with the same name. Mixed lists sent to SIMKL are split into Movies, TV and Anime. Connecting saves the routes; use Sync on a saved route to transfer titles.</div>
+          <div id="list-sync-error" role="status" aria-live="polite" style="white-space:pre-line"></div>
+          <div class="list-editor-actions"><button class="btn btn-primary" id="list-connect-submit" type="button">Connect selected lists</button></div>
         </div>`;
-        const sourceNode = el('list-sync-source');
-        const destinationNode = el('list-sync-destination');
-        const sourceProvider = el('list-source-provider');
-        const destinationProvider = el('list-destination-provider');
-        const modeNode = el('list-sync-mode');
-        const submit = el('btn-list-sync-create-submit');
-        function remember() {
-          listEditorState = {sourceProvider:sourceProvider.value, destinationProvider:destinationProvider.value,
-            source:sourceNode.value, destination:destinationNode.value, name:el('list-sync-name').value,
-            mode:modeNode.value, interval:el('list-sync-interval').value};
+        let rows = [], generation = 0, connecting = false;
+        const sourceNode = el('list-source-provider'), targetNode = el('list-destination-provider');
+        sourceNode.value = providers.includes(listEditorState.provider) ? listEditorState.provider : providers[0] || '';
+        const targetKeys = (data.creatable || []).map(row => row.provider);
+        targetNode.value = targetKeys.find(key => key !== sourceNode.value) || targetKeys[0] || '';
+        function drawResults() {
+          el('list-search-results').innerHTML = rows.length ? rows.map((row, index) => `<label class="list-result"><input type="checkbox" aria-label="Select ${escAttr(row.display_name)}" data-list-index="${index}" ${selected.has(row.provider+'|'+row.id) ? 'checked' : ''} ${connecting ? 'disabled' : ''}><span><strong>${esc(row.display_name)}</strong><small>${esc(providerLabel(row.provider))} · ${esc(row.media_type || 'Media type: automatic')}</small></span></label>`).join('') : '<div class="builder-empty">No matching custom lists.</div>';
+          el('list-search-results').querySelectorAll('input').forEach(node => node.addEventListener('change', () => {
+            const row = rows[Number(node.dataset.listIndex)], key = row.provider+'|'+row.id;
+            if (node.checked) selected.set(key, row); else selected.delete(key);
+            drawSelection();
+          }));
         }
-        function updateSummary() {
-          const source = sources.find(row => `${row.provider}|${row.id}` === sourceNode.value);
-          const destination = destinations.find(row => `${row.provider}|${row.id}` === destinationNode.value);
-          const canTwoWay = !!(source && destination && source.static && source.supportsTwoWay && destination.supportsTwoWay);
-          modeNode.querySelector('[value="two_way"]').disabled = !canTwoWay;
-          if (!canTwoWay && modeNode.value === 'two_way') modeNode.value = 'add_only';
-          const simkl = sourceProvider.value === 'simkl' || destinationProvider.value === 'simkl';
-          const twelve = el('list-sync-interval').querySelector('[value="43200"]');
-          twelve.disabled = simkl;
-          if (simkl && el('list-sync-interval').value === '43200') el('list-sync-interval').value = '86400';
-          if (modeNode.value === 'snapshot_once') { el('list-sync-interval').value = '0'; el('list-sync-interval').disabled = true; }
-          else el('list-sync-interval').disabled = false;
-          el('list-new-toggle').disabled = !creators.some(row => row.provider === destinationProvider.value);
-          el('list-new-media-field').hidden = destinationProvider.value !== 'simkl';
-          Array.from(destinationProvider.options).forEach(option => { option.disabled = !!option.value && option.value === sourceProvider.value; });
-          const valid = source && destination && source.provider !== destination.provider;
-          submit.disabled = !valid;
-          const notes = {add_only:'Adds missing titles. Existing destination titles stay in place.',managed_sync:'Removes only titles previously added by this route. Manual destination additions are preserved.',snapshot_once:'Copies missing titles once, then stops.',two_way:'Both lists contribute additions. Only managed removals propagate.'};
-          el('list-sync-mode-note').textContent = notes[modeNode.value] + (!canTwoWay ? ' Two-way requires two writable static lists.' : '') + (simkl ? ' SIMKL background list sync runs at most daily.' : '');
-          el('list-sync-summary').textContent = valid ? `${providerLabel(source.provider)} · ${source.display_name} ${modeNode.value === 'two_way' ? '↔' : '→'} ${providerLabel(destination.provider)} · ${destination.display_name}` : 'Choose a source list and a destination on another service.';
-          remember();
+        function drawTargets() {
+          const existing = el('list-target-mode').value === 'existing';
+          el('list-existing-fields').hidden = !existing;
+          el('list-privacy-field').hidden = existing;
+          const term = el('list-target-search').value.toLowerCase();
+          const matches = (data.destinations || []).filter(row => row.provider === targetNode.value && row.display_name.toLowerCase().includes(term));
+          const old = el('list-existing-target').value;
+          el('list-existing-target').innerHTML = '<option value="">Choose your destination list</option>' + matches.map(row => `<option value="${escAttr(row.id)}">${esc(row.display_name)}</option>`).join('');
+          if (matches.some(row => row.id === old)) el('list-existing-target').value = old;
+          drawSelection();
         }
-        function renderSourceLists() {
-          const previous = sourceNode.value || listEditorState.source;
-          const search = el('list-source-search').value.toLowerCase().trim();
-          const rows = sources.filter(row => row.provider === sourceProvider.value && (!search || row.display_name.toLowerCase().includes(search)));
-          sourceNode.innerHTML = rows.length ? rows.map(row => `<option value="${escAttr(`${row.provider}|${row.id}`)}">${esc(row.display_name)}${row.dynamic ? ' · automatic' : row.writable ? '' : ' · read only'}</option>`).join('') : '<option value="">No matching custom lists</option>';
-          if (rows.some(row => `${row.provider}|${row.id}` === previous)) sourceNode.value = previous;
-          else if (rows.length === 1) sourceNode.value = `${rows[0].provider}|${rows[0].id}`;
-          if (sourceProvider.value && destinationProvider.value === sourceProvider.value) destinationProvider.value = targetProviders.find(key => key !== sourceProvider.value) || '';
-          renderDestinationLists();
+        function drawSelection() {
+          const values = [...selected.values()];
+          el('list-selected-count').textContent = `${values.length} selected list${values.length === 1 ? '' : 's'}`;
+          el('list-selected').innerHTML = values.length ? values.map((row,index) => `<div class="list-selected-row"><span>${serviceMark(row.provider)}<span>${esc(row.display_name)}<small>${esc(providerLabel(row.provider))} → ${esc(providerLabel(targetNode.value))} · Media type: automatic</small></span></span><button class="btn btn-sm" data-remove-selection="${index}" type="button" aria-label="Remove ${escAttr(row.display_name)}" ${connecting ? 'disabled' : ''}>Remove</button></div>`).join('') : '<p class="muted">Select lists above. Your selection stays when you search another service.</p>';
+          el('list-selected').querySelectorAll('[data-remove-selection]').forEach(node => node.addEventListener('click', () => {const row = values[Number(node.dataset.removeSelection)];selected.delete(row.provider+'|'+row.id);drawResults();drawSelection();}));
+          const invalid = !values.length || values.length > 20 || !targetNode.value || values.some(row => row.provider === targetNode.value) || (el('list-target-mode').value === 'existing' && (values.length !== 1 || !el('list-existing-target').value)) || (el('list-sync-mode').value === 'two_way' && values.some(row => !row.supportsTwoWay));
+          el('list-connect-submit').disabled = connecting || invalid;
+          el('list-connect-submit').textContent = connecting ? 'Connecting…' : `Connect ${values.length || 'selected'} list${values.length === 1 ? '' : 's'}`;
         }
-        function renderDestinationLists() {
-          const previous = destinationNode.value || listEditorState.destination;
-          const rows = destinations.filter(row => row.provider === destinationProvider.value);
-          destinationNode.innerHTML = '<option value="">Choose an existing list</option>' + rows.map(row => `<option value="${escAttr(`${row.provider}|${row.id}`)}">${esc(row.display_name)}${row.media_type ? ' · '+esc(row.media_type) : ''}</option>`).join('');
-          if (rows.some(row => `${row.provider}|${row.id}` === previous)) destinationNode.value = previous;
-          updateSummary();
-        }
-        sourceProvider.value = listEditorState.sourceProvider || '';
-        destinationProvider.value = listEditorState.destinationProvider || '';
-        el('list-sync-name').value = listEditorState.name || '';
-        modeNode.value = listEditorState.mode || 'add_only';
-        el('list-sync-interval').value = listEditorState.interval || '0';
-        sourceProvider.addEventListener('change',renderSourceLists);
-        el('list-source-search').addEventListener('input',renderSourceLists);
-        destinationProvider.addEventListener('change',renderDestinationLists);
-        [sourceNode,destinationNode,modeNode,el('list-sync-interval')].forEach(node=>node.addEventListener('change',updateSummary));
-        el('list-sync-name').addEventListener('input',remember);
-        el('list-editor-cancel').addEventListener('click',()=>{editor.style.display='none';editor.innerHTML='';listEditorState={};});
-        el('list-new-toggle').addEventListener('click',()=>{el('list-new-form').hidden=!el('list-new-form').hidden;});
-        el('list-new-create').addEventListener('click',async()=>{
-          const button=el('list-new-create');const name=el('list-new-name').value.trim();
-          if (!name) {el('list-new-name').focus();return;}
-          button.disabled=true;button.textContent='Creating…';el('list-sync-error').textContent='';
+        async function search() {
+          const token = ++generation, provider = sourceNode.value;
+          listEditorState.provider = provider;
+          el('list-search-hint').textContent = ['trakt','mdblist'].includes(provider) ? 'Search public lists and your own lists. Enter at least two characters for public search.' : 'Search the custom lists available to your connected account.';
+          if (!provider) {rows=[];drawResults();return;}
+          el('list-search-button').disabled = true;
+          el('list-search-results').innerHTML = '<div class="builder-empty"><span class="spinner"></span> Searching…</div>';
           try {
-            remember();
-            const response=await apiPost('/api/profile/list-sync/destinations/create',{provider:destinationProvider.value,name,media_type:el('list-new-media').value,visibility:el('list-new-privacy').value});
-            if (!response.ok) throw new Error(formatApiError(response.data,'Could not create list.'));
-            const created=response.data.list || response.data.destination || response.data;
-            listEditorState.destination=`${destinationProvider.value}|${(created.key || created.id)}`;
-            await openListSyncEditor();
-          } catch(error){el('list-sync-error').textContent=error.message;button.disabled=false;button.textContent='Create list';}
+            const response = await apiPost('/api/profile/list-sync/search', {provider, query:el('list-source-search').value});
+            if (token !== generation) return;
+            if (!response.ok) throw new Error(formatApiError(response.data,'Search failed.'));
+            rows = response.data.results || []; drawResults();
+          } catch(error) {if (token === generation) el('list-search-results').textContent = error.message;}
+          finally {if (token === generation) {el('list-search-button').disabled=false;}}
+        }
+        sourceNode.addEventListener('change', () => {el('list-source-search').value='';search();});
+        el('list-source-search').addEventListener('keydown', event => {if(event.key==='Enter'){event.preventDefault();search();}});
+        el('list-search-button').addEventListener('click', search);
+        targetNode.addEventListener('change',drawTargets);
+        el('list-target-mode').addEventListener('change',drawTargets);
+        el('list-target-search').addEventListener('input',drawTargets);
+        el('list-existing-target').addEventListener('change',drawSelection);
+        el('list-sync-mode').addEventListener('change',drawSelection);
+        el('list-clear-selection').addEventListener('click',()=>{if(connecting)return;selected.clear();drawResults();drawSelection();});
+        el('list-editor-cancel').addEventListener('click',()=>{if(connecting)return;generation++;editor.style.display='none';editor.innerHTML='';});
+        el('list-connect-submit').addEventListener('click', async () => {
+          const values=[...selected.values()];
+          const payload={destination_provider:targetNode.value, visibility:el('list-visibility').value, mode:el('list-sync-mode').value,
+            auto_sync:Number(el('list-sync-interval').value)>0, interval_seconds:Number(el('list-sync-interval').value)||43200,
+            target_list:el('list-target-mode').value==='existing'?el('list-existing-target').value:''};
+          connecting=true;generation++;drawResults();drawSelection();
+          editor.querySelectorAll('select,input,button').forEach(node=>node.disabled=true);
+          const messages=[];let connected=0;
+          for(let i=0;i<values.length;i++) {
+            const row=values[i];
+            el('list-sync-error').textContent=`Connecting ${i+1} of ${values.length}: ${row.display_name}…`;
+            try {
+              const response=await apiPost('/api/profile/list-sync/connect',{...payload,sources:[{provider:row.provider,id:row.id}]});
+              if(!response.ok)throw new Error(formatApiError(response.data,'Connection failed.'));
+              const result=response.data.results[0];
+              if(result.status==='error')throw new Error(result.error);
+              selected.delete(row.provider+'|'+row.id);connected++;
+            } catch(error){messages.push(`${row.display_name}: ${error.message}`);}
+          }
+          connecting=false;editor.querySelectorAll('select,input,button').forEach(node=>node.disabled=false);drawResults();drawSelection();
+          el('list-sync-error').textContent=`${connected} list${connected===1?'':'s'} connected.${messages.length?' Failed selections remain for retry.\n'+messages.join('\n'):''}`;
+          await fetchListSyncRoutes();await fetchPairs();_forceStatusRefresh();
         });
-        submit.addEventListener('click',async()=>{
-          updateSummary();if (submit.disabled) return;
-          submit.disabled=true;submit.textContent='Creating…';el('list-sync-error').textContent='';
-          try {
-            const [sp,si]=sourceNode.value.split('|');const [dp,di]=destinationNode.value.split('|');
-            const interval=Number(el('list-sync-interval').value);
-            const response=await apiPost('/api/profile/list-sync/create',{name:el('list-sync-name').value.trim(),source:{provider:sp,id:si},destination:{provider:dp,id:di},mode:modeNode.value,auto_sync:interval>0,interval_seconds:interval||43200});
-            if (!response.ok) throw new Error(formatApiError(response.data,'Could not create route.'));
-            listEditorState={};editor.style.display='none';editor.innerHTML='';
-            await fetchListSyncRoutes();await fetchPairs();_forceStatusRefresh();showToast('Custom list route created.',false,true);
-          } catch(error){el('list-sync-error').textContent=error.message;submit.disabled=false;submit.textContent='Create list route';}
-        });
-        renderSourceLists();
-      } catch(error) {
-        editor.innerHTML=`<div class="list-editor"><div class="list-editor-notice">${esc(error.message || 'Could not load custom lists.')}</div><button class="btn" type="button" onclick="openListSyncEditor()">Retry</button></div>`;
-      }
+        drawTargets();drawSelection();await search();
+      } catch(error) {editor.innerHTML=`<div class="list-editor-notice">${esc(error.message)}</div><button class="btn" onclick="openListSyncEditor()">Retry</button>`;}
     }
 
     document.querySelectorAll('.nav-link').forEach(link => {
@@ -4858,7 +4848,7 @@
       const options = ((profile && profile.options) || {});
       const listRouteIds = new Set((options.list_sync_routes || [])
         .map(route => route && (route.pair_id || route.id)).filter(Boolean));
-      const rawPairs = (options.sync_pairs || []).filter(pair => !listRouteIds.has(pair.pair_id) && pair.source !== 'library' && pair.target !== 'library');
+      const rawPairs = (options.sync_pairs || []).filter(pair => !listRouteIds.has(pair.pair_id) && pair.source !== 'library' && pair.target !== 'library' && !pair.target_list && !(pair.source_lists || []).some(key => /^(list|custom|public):/.test(key)));
       const schedule = (profile && profile.pair_sync_schedule) || {};
       const pairs = rawPairs.map(pair => {
         const scheduled = schedule[pair.pair_id];
@@ -11388,7 +11378,7 @@
       const known = pairListsByProvider[pair.source] || [];
       const found = pairListSearchResults[pair.source] || [];
       const seen = new Set(known.map(entry => entry.key));
-      return known.filter(entry => entry.kind !== 'list' && Object.keys(ACCOUNT_CATEGORY_COPY).includes(entry.category));
+      return []; // Named and status-list pickers belong to Lists, never account Sync.
     }
 
     function pairVisibleListEntries(pair) {
@@ -11723,7 +11713,7 @@
         `<div class="pair-note ${kind}">${kind ? '<span aria-hidden="true">⚠</span> ' : ''}${esc(text)}</div>`).join('');
 
       const targetPicker = '';
-      const listPicker = ['simkl', 'anilist'].includes(pair.source) ? pairListPickerHtml(pair, index) : '';
+      const listPicker = '';
       const destinationNotes = pairDestinationNotes(pair);
       // AniList records no plays, so a history pair sourced from it exports
       // dates derived from progress counts. Say so where the pair is built —
@@ -12173,7 +12163,7 @@
         return;
       }
       pairsState = {
-        pairs: (Array.isArray(result.data.pairs) ? result.data.pairs : []).filter(pair => pair.source !== 'library' && pair.target !== 'library' && !pair.target_list).map(pair => ({
+        pairs: (Array.isArray(result.data.pairs) ? result.data.pairs : []).filter(pair => pair.source !== 'library' && pair.target !== 'library' && !pair.target_list && !(pair.source_lists || []).some(key => /^(list|custom|public):/.test(key))).map(pair => ({
           ...pair,
           auto_sync: !!pair.auto_sync,
           interval_seconds: Math.max(43200, Number(pair.interval_seconds || 43200)),
@@ -12379,7 +12369,7 @@
         startLiveActivityFeed();
         liveStarted = true;
         const body = { dry_run: !!dryRun, background: true };
-        if (!pairId && currentView === 'list-sync') body.scope = 'account';
+        if (!pairId) body.scope = currentView === 'lists' ? 'lists' : 'account';
         if (pairId) body.pair_id = pairId;
         const result = await apiPost('/api/profile/pairs/run', body);
         if (!result.ok) {

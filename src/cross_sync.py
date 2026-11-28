@@ -24,6 +24,7 @@ Design notes:
 from __future__ import annotations
 
 import logging
+from .media_kind import list_media_bucket
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 
@@ -794,6 +795,8 @@ class CrossSyncService:
         source_rows: list[tuple[str, dict]] = []
         for raw_item in source_items:
             item = self._enrich_identity(raw_item, source.key)
+            if getattr(pair, "list_media_type", "") and list_media_bucket(item) != pair.list_media_type:
+                continue
             if not has_portable_identity(item):
                 # Nothing portable to match on; count it rather than guessing.
                 result.unmapped += 1
@@ -1098,6 +1101,8 @@ class CrossSyncService:
             plays: dict[str, list] = {}
             for raw in raw_items:
                 item = self._enrich_identity(raw, adapter.key)
+                if getattr(pair, "list_media_type", "") and list_media_bucket(item) != pair.list_media_type:
+                    continue
                 if count_unmapped and not has_portable_identity(item):
                     result.unmapped += 1
                     continue

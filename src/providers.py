@@ -815,7 +815,7 @@ class ProviderAdapter:
         path, so they answer True.
         """
         client = getattr(self, "_client", None)
-        return bool(getattr(client, "last_read_complete", True))
+        return bool(getattr(client, "last_read_complete", True)) and getattr(self, "_selected_read_complete", True)
 
     def accepts(self, category: str, item: dict, target_list: str = "") -> bool:
         """Whether this target will actually store ``item`` in ``category``.
@@ -1108,8 +1108,8 @@ class TraktAdapter(ProviderAdapter):
             if meta.get("user") and meta.get("slug")
         ]
 
-    def create_target_list(self, name: str, visibility: str = VISIBILITY_PRIVATE) -> dict:
-        meta = self._client.get_or_create_personal_list(name, privacy=visibility)
+    def create_target_list(self, name: str, visibility: str = VISIBILITY_PRIVATE, *, fresh: bool = False) -> dict:
+        meta = self._client.get_or_create_personal_list(name, privacy=visibility, **({"fresh": True} if fresh else {}))
         if not meta.get("user") or not meta.get("slug"):
             raise RuntimeError("Trakt did not return a usable list reference")
         return {
@@ -2281,6 +2281,7 @@ class MdbListAdapter(ProviderAdapter):
         cache_key = ",".join(sorted(chosen))
         if self._cache is not None and self._cache_key == cache_key:
             return self._cache
+        self._selected_read_complete = True
         items: list[dict] = []
         seen: set[str] = set()
         selected_ids = {
@@ -2294,7 +2295,10 @@ class MdbListAdapter(ProviderAdapter):
                 logger.warning(
                     "MDBList: could not read list %s", list_id, exc_info=True,
                 )
+                self._selected_read_complete = False
                 continue
+            if not getattr(self._client, "last_read_complete", True):
+                self._selected_read_complete = False
             for item in fetched:
                 key = item_key(item)
                 if key in seen:

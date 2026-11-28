@@ -5055,7 +5055,9 @@ def _list_sync_capabilities(config: AppConfig, profile_id: str) -> dict:
                     "personal": True, "media_type": entry.get("media_type"), "supportsCreate": True, "supportsRemove": True,
                     "supportsTwoWay": True, "semanticStatus": False,
                 })
-    return {"sources": sources, "destinations": destinations, "notices": notices, "creatable": creatable}
+    return {"sources": sources, "destinations": destinations, "notices": notices, "creatable": creatable,
+            "search_providers": [{"provider": key, "public": key in {"trakt", "mdblist"}}
+                                 for key in _build_provider_adapters(config, profile_id=profile_id)]}
 
 
 @app.route("/api/profile/list-sync/capabilities", methods=["POST"])
@@ -5068,6 +5070,66 @@ def api_profile_list_sync_capabilities():
     except KeyError:
         return _clear_session_cookie(_json_error("Profile not found", 404)[0]), 404
     return jsonify(_list_sync_capabilities(_config_from_profile(profile), profile_id))
+
+
+@app.route("/api/profile/list-sync/search", methods=["POST"])
+def api_profile_list_sync_search():
+    profile_id = _current_profile_id()
+    if not profile_id:
+        return _json_error("Sign in first", 401)
+    body = request.get_json(silent=True) or {}
+    provider = str(body.get("provider") or "")
+    query = str(body.get("query") or "").strip()[:150]
+    try:
+        profile = _profile_store.get_private_profile_by_id(profile_id)
+        adapter = _build_provider_adapters(_config_from_profile(profile), profile_id=profile_id).get(provider)
+        if adapter is None:
+            raise ValueError("Connect this source service first")
+        own = [row for row in adapter.list_sources() if row.get("kind") == "list"]
+        rows = [row for row in own if query.casefold() in str(row.get("label") or "").casefold()]
+        if provider in {"trakt", "mdblist"} and len(query) >= 2:
+            rows += adapter.search_lists(query)
+        results, seen = [], set()
+        writable = {row.get("key") for row in adapter.safe_target_lists()} if adapter.can_write() else set()
+        for row in rows:
+            key = str(row.get("key") or "")
+            if not key or key in seen or row.get("kind") != "list":
+                continue
+            seen.add(key)
+            target_key = "list:" + key.split(":", 1)[1] if provider == "simkl" and key.startswith("custom:") else key
+            results.append({"provider": provider, "id": key, "display_name": row.get("label") or key,
+                            "media_type": row.get("media_type"), "supportsTwoWay": target_key in writable and row.get("static", True)})
+        return jsonify({"results": results, "scope": "public" if provider in {"trakt", "mdblist"} else "account"})
+    except KeyError:
+        return _json_error("Profile not found", 404)
+    except Exception as exc:
+        return _json_error(str(exc), 400)
+
+
+@app.route("/api/profile/list-sync/connect", methods=["POST"])
+def api_profile_list_sync_connect():
+    profile_id = _current_profile_id()
+    if not profile_id:
+        return _json_error("Sign in first", 401)
+    body = request.get_json(silent=True) or {}
+    try:
+        from src.list_sync import provision_lists
+        interval = int(body.get("interval_seconds", 43200))
+        if interval < 0:
+            raise ValueError("Invalid sync interval")
+        profile = _profile_store.get_private_profile_by_id(profile_id)
+        results = provision_lists(_profile_store, profile_id,
+            _build_provider_adapters(_config_from_profile(profile), profile_id=profile_id), body.get("sources"),
+            destination=str(body.get("destination_provider") or ""),
+            visibility=str(body.get("visibility") or "private"), mode=str(body.get("mode") or "add_only"),
+            auto_sync=bool(body.get("auto_sync", False)), interval_seconds=interval,
+            target_list=str(body.get("target_list") or ""))
+        return jsonify({"results": results, "connected": sum(row["status"] == "connected" for row in results),
+                        "failed": sum(row["status"] == "error" for row in results)})
+    except KeyError:
+        return _json_error("Profile not found", 404)
+    except (ValueError, TypeError) as exc:
+        return _json_error(str(exc), 400)
 
 
 @app.route("/api/profile/list-sync/anilist/public", methods=["POST"])
@@ -5479,7 +5541,11 @@ def api_profile_pairs_run():
     if body.get("scope") == "account":
         list_ids = {str(row.get("pair_id") or row.get("id"))
                     for row in private_profile.get("options", {}).get("list_sync_routes", [])}
-        pairs = [pair for pair in pairs if pair.pair_id not in list_ids and not pair.target_list]
+        pairs = [pair for pair in pairs if pair.pair_id not in list_ids and not pair.target_list
+                 and not any(str(key).startswith(("list:", "custom:", "public:")) for key in pair.source_lists)]
+    elif body.get("scope") == "lists":
+        list_ids = {str(row.get("pair_id") or row.get("id")) for row in private_profile.get("options", {}).get("list_sync_routes", [])}
+        pairs = [pair for pair in pairs if pair.pair_id in list_ids]
     if pair_id:
         pairs = [p for p in pairs if p.pair_id == pair_id]
         if not pairs:

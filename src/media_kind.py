@@ -110,3 +110,10 @@ def matches_filter(kind: str, selected: object) -> bool:
     if not cleaned or "all" in cleaned:
         return True
     return str(kind).strip().lower() in cleaned
+
+
+def list_media_bucket(item: dict) -> str:
+    """SIMKL's fixed custom-list media buckets from normalized evidence."""
+    if is_anime(item):
+        return "anime"
+    return "movies" if normalize_namespace(item.get("media_type")) == "movie" else "tv"

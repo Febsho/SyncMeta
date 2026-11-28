@@ -371,6 +371,7 @@ class TraktClient:
 
     def get_or_create_personal_list(
         self, name: str, description: str = "", privacy: str = "private",
+        fresh: bool = False,
     ) -> dict:
         """Return a personal list by name, creating it when necessary.
 
@@ -381,7 +382,7 @@ class TraktClient:
         wanted = str(name or "").strip()
         if not wanted:
             raise ValueError("Trakt list name is required")
-        for meta in self.get_personal_lists_metadata():
+        for meta in ([] if fresh else self.get_personal_lists_metadata()):
             if str(meta.get("name") or "").strip().casefold() == wanted.casefold():
                 return meta
         raw = self._post("/users/me/lists", {
@@ -399,6 +400,14 @@ class TraktClient:
         if not normalized:
             raise RuntimeError(f"Trakt created {wanted!r} but returned no usable list id")
         return normalized
+
+    def get_list_metadata(self, username: str, slug: str) -> dict:
+        from urllib.parse import quote
+        raw = self._get(f"/users/{quote(username, safe='')}/lists/{quote(slug, safe='')}")
+        entry = self._normalize_list_metadata(raw, source="discover")
+        if entry is None:
+            raise ValueError("Trakt did not return valid custom-list metadata")
+        return entry
 
     def search_lists(self, query: str) -> list[dict]:
         query = str(query or "").strip()
@@ -418,13 +427,22 @@ class TraktClient:
         return results
 
     def get_list_items(self, username: str, slug: str) -> list[dict]:
-        raw = self._get(f"/users/{username}/lists/{slug}/items/movie,show", params={"extended": "full"}) or []
+        from urllib.parse import quote
+        path = f"/users/{quote(username, safe='')}/lists/{quote(slug, safe='')}/items/movie,show"
         items = []
-        for entry in raw:
-            normalized = self._normalize_watchlist_entry(entry)
-            if normalized:
-                items.append(normalized)
-        return items
+        page = 1
+        while True:
+            self._check_cancelled()
+            raw = self._get(path, params={"extended": "full", "page": page, "limit": 100})
+            if not isinstance(raw, list):
+                raise ValueError("Trakt custom list returned an invalid page")
+            for entry in raw:
+                normalized = self._normalize_watchlist_entry(entry)
+                if normalized:
+                    items.append(normalized)
+            if len(raw) < 100:
+                return items
+            page += 1
 
     def get_default_catalog(self, catalog_key: str) -> list[dict]:
         catalog = DEFAULT_CATALOGS.get(catalog_key)

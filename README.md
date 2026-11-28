@@ -858,15 +858,24 @@ from their public site favicons; the SIMKL mark comes from
 The interface uses a monochrome theme. **Sync** handles account watchlists, watched
 history, completed/collection state and dropped shows, with capability-aware
 selection and a route preview. **Lists** handles named custom lists separately,
-with list search, explicit destinations, inline list creation, additive/managed/one-off
-behavior and two-way membership where both lists are writable and static. Saving
+with public custom-list search on Trakt and MDBList and account-list search on
+other connected providers. Select up to 20 lists across searches and services;
+SyncMeta creates a matching destination for each with private visibility by default
+(or public visibility when selected). Existing owned destination lists are optional
+for single-list connections. Successful connections survive partial batch failures;
+retrying reuses their saved routes. List contents transfer using each saved route's
+Sync button or its optional schedule. Additive/managed/one-off behavior and two-way
+membership are supported where both lists are writable and static. Saving
 account routes preserves list routes.
 
 SyncMeta is no longer a Library source or destination. Existing Library route
 definitions are disabled and are not executed; stored legacy data is retained.
 
 SIMKL Custom Lists require AUTH V2, `media:write` for writes, and PRO/VIP. Lists
-have a fixed Movies, TV or Anime type, chosen explicitly when creating them. Only
+have a fixed Movies, TV or Anime type. SyncMeta detects the source media types and
+splits mixed sources into separate typed destinations, applying the same filters
+on later syncs. Empty sources without a declared type must receive a title before
+a SIMKL destination can be inferred. Only
 owned non-auto lists are offered as writable destinations; collaborator writes are
 not assumed. Custom-list writes are serialized and paced at one per second.
 Background SIMKL list routes run at most daily, following the provider's
@@ -875,3 +884,6 @@ Background SIMKL list routes run at most daily, following the provider's
 Two-way list routes read and write the explicitly selected list on **both** ends;
 they do not write back into a service's native watchlist. MDBList account routes
 read native account data without mixing in curated list selections.
+
+The setup wizard opens only from an explicit setup button; login and delayed status
+responses do not reopen it.

@@ -2608,6 +2608,29 @@ class ProfileStore:
             self._save_locked()
             return self._public_profile(profile, include_credentials=True)
 
+    def add_list_sync_pair(self, profile_id: str, pair: dict, route: dict) -> dict:
+        """Commit the execution pair and its list metadata in one store write."""
+        with self._lock:
+            profile = self._get_profile_locked(self._normalize_profile_id(profile_id))
+            options = dict(profile.get("options") or {})
+            pair_id = str(pair.get("pair_id") or "")
+            pairs = [entry for entry in options.get("sync_pairs", []) if entry.get("pair_id") != pair_id]
+            options["sync_pairs"] = _normalize_sync_pairs(pairs + [pair])
+            routes = [entry for entry in options.get("list_sync_routes", []) if str(entry.get("id")) != pair_id]
+            routes.append({**route, "id": pair_id, "pair_id": pair_id, "managed_by_list_sync": True})
+            options["list_sync_routes"] = _static_list_sync_routes(options["sync_pairs"], routes)
+            profile["options"] = options
+            if pair.get("enabled", True) and pair.get("auto_sync", False):
+                schedule = dict(profile.get("pair_sync_schedule") or {})
+                schedule.setdefault(pair_id, {
+                    "last_sync_at": None,
+                    "next_sync_at": self._next_pair_sync_iso(pair["interval_seconds"], profile_id, pair_id),
+                })
+                profile["pair_sync_schedule"] = schedule
+            profile["updated_at"] = utc_now_iso()
+            self._save_locked()
+            return self._public_profile(profile, include_credentials=True)
+
     def upsert_list_sync_route(self, profile_id: str, route: dict) -> dict:
         """Persist List Sync presentation metadata without touching pair state."""
         route_id = str((route or {}).get("id") or (route or {}).get("pair_id") or "").strip()

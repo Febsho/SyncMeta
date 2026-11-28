@@ -294,6 +294,14 @@ class MdbListClient:
         items = [self._normalize_list_metadata(item) for item in payload]
         return [item for item in items if item]
 
+    def get_list_metadata(self, list_id: int) -> dict:
+        response = self._get(f"/lists/{int(list_id)}")
+        data = response.json() or {}
+        entry = self._normalize_list_metadata(data)
+        if entry is None:
+            raise ValueError("MDBList did not return valid custom-list metadata")
+        return entry
+
     def search_public_lists(self, query: str) -> list[dict]:
         """Search public MDBList lists."""
         query = str(query or "").strip()
@@ -301,8 +309,8 @@ class MdbListClient:
             return []
 
         attempts = [
-            ("/search/lists", {"query": query}),
             ("/lists/search", {"query": query}),
+            ("/search/lists", {"query": query}),
         ]
 
         last_error: Exception | None = None
@@ -472,7 +480,7 @@ class MdbListClient:
 
         mediatype = str(item.get("mediatype", "")).strip().lower()
         name = str(item.get("name", "")).strip()
-        if mediatype not in {"movie", "show"} or not name:
+        if mediatype not in {"", "mixed", "movie", "show"} or not name:
             return None
 
         try:
