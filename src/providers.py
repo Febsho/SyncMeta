@@ -1874,7 +1874,10 @@ class PmdbAdapter(ProviderAdapter):
                 raise
             # A 404 may be a stale API edge, so refresh the index exactly once
             # before declaring the saved reference dead.
-            lists = self._client.get_lists() or []
+            try:
+                lists = self._client.get_lists(force_refresh=True) or []
+            except TypeError:  # Compatibility with older client adapters.
+                lists = self._client.get_lists() or []
             exists = any(str(entry.get("id") or "").strip() == list_id for entry in lists if isinstance(entry, dict))
             if exists:
                 raise

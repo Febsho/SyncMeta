@@ -135,7 +135,36 @@ def provision_lists(store, profile_id: str, adapters: dict, sources: list[dict],
                             raise ValueError('Choose a writable existing destination list')
                     else:
                         kwargs = {'media_type': bucket} if destination == 'simkl' else {'fresh': True} if destination == 'trakt' else {}
-                        dest = target.create_target_list(title, visibility, **kwargs)
+                        try:
+                            dest = target.create_target_list(title, visibility, **kwargs)
+                        except Exception as create_error:
+                            # A create request can time out after the service has
+                            # committed it. Recover the just-created PMDB list by
+                            # its SyncMeta marker so a retry does not create a
+                            # duplicate or strand the route without its target.
+                            if destination != 'pmdb':
+                                raise
+                            client = getattr(target, '_client', None)
+                            if client is None:
+                                raise create_error
+                            try:
+                                rows = client.get_lists(force_refresh=True) or []
+                            except TypeError:
+                                try:
+                                    rows = client.get_lists() or []
+                                except Exception:
+                                    rows = []
+                            except Exception:
+                                rows = []
+                            recovered = next((row for row in rows
+                                if str(row.get('name') or '').strip() == title
+                                and str(row.get('type') or row.get('list_type') or '').lower() == 'custom'
+                                and str(row.get('description') or '').strip() == 'List Sync destination'
+                                and bool(row.get('is_public')) == (visibility == 'public')),
+                                None)
+                            if not recovered or not recovered.get('id'):
+                                raise create_error
+                            dest = {'key': f"list:{recovered['id']}", 'label': str(recovered.get('name') or title)}
                     if not str(dest.get('key') or '').startswith('list:'):
                         raise ValueError('The destination service did not confirm a custom list')
                     pair = SyncPair.from_dict({

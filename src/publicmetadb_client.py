@@ -83,6 +83,8 @@ class PublicMetaDBClient:
         self._lists_lock = threading.Lock()
         self._lists_by_name: dict[str, dict] | None = None
         self._lists_by_type: dict[str, dict] = {}
+        self._lists_cache: list[dict] | None = None
+        self._lists_cache_at = 0.0
         self._cancel_requested_callback = cancel_requested_callback
         self._mapping_auth_warning_logged = False
         self._stats = PublicMetaDBStats()
@@ -149,7 +151,22 @@ class PublicMetaDBClient:
         logger.debug("%s %s", method, url)
         resp = self._session().request(method, url, timeout=REQUEST_TIMEOUT, **kwargs)
         self._check_cancelled()
-        resp.raise_for_status()
+        try:
+            resp.raise_for_status()
+        except requests.HTTPError as exc:
+            detail = ""
+            try:
+                payload = resp.json()
+                if isinstance(payload, dict):
+                    detail = str(payload.get("message") or payload.get("error") or payload.get("detail") or "").strip()
+            except (ValueError, requests.RequestException):
+                pass
+            if not detail:
+                detail = str(resp.text or "").strip()[:500]
+            message = f"{method} {path} returned HTTP {resp.status_code}"
+            if detail:
+                message += f": {detail}"
+            raise requests.HTTPError(message, response=resp) from exc
         if resp.status_code == 204 or not resp.text:
             return None
         return resp.json()
@@ -500,12 +517,18 @@ class PublicMetaDBClient:
 
     # ── List management ────────────────────────────────────────────
 
-    def get_lists(self) -> list[dict]:
-        """Fetch all user lists, paginated."""
+    def get_lists(self, *, force_refresh: bool = False) -> list[dict]:
+        """Fetch all user lists, paginated, with a short-lived process cache."""
+        with self._lists_lock:
+            if (
+                not force_refresh and self._lists_cache is not None
+                and time.monotonic() - self._lists_cache_at < 30
+            ):
+                return [dict(item) for item in self._lists_cache]
         all_lists = []
         page = 1
         while True:
-            resp = self._get("/api/external/lists", params={"page": page, "perPage": 50})
+            resp = self._get("/api/external/lists", params={"page": page, "perPage": 500})
             if not resp:
                 break
             items = resp.get("items", [])
@@ -514,6 +537,8 @@ class PublicMetaDBClient:
                 break
             page += 1
         with self._lists_lock:
+            self._lists_cache = [dict(item) for item in all_lists]
+            self._lists_cache_at = time.monotonic()
             self._lists_by_name = {
                 str(item.get("name", "")).strip(): item
                 for item in all_lists
@@ -527,7 +552,7 @@ class PublicMetaDBClient:
         return all_lists
 
     def refresh_lists_index(self) -> dict[str, dict]:
-        self.get_lists()
+        self.get_lists(force_refresh=True)
         with self._lists_lock:
             return dict(self._lists_by_name or {})
 
@@ -558,6 +583,16 @@ class PublicMetaDBClient:
             with self._lists_lock:
                 if self._lists_by_name is not None:
                     self._lists_by_name[str(name).strip()] = resp["item"]
+                list_type = str(resp["item"].get("type") or "").strip().lower()
+                if list_type:
+                    self._lists_by_type[list_type] = resp["item"]
+                if self._lists_cache is not None:
+                    list_id = str(resp["item"].get("id") or "")
+                    self._lists_cache = [
+                        item for item in self._lists_cache
+                        if str(item.get("id") or "") != list_id
+                    ] + [dict(resp["item"])]
+                    self._lists_cache_at = time.monotonic()
             return resp["item"]
         self._record_stat("list_write_failures")
         raise RuntimeError(f"Failed to create list '{name}': {resp}")
@@ -604,10 +639,33 @@ class PublicMetaDBClient:
                     for name, item in list(self._lists_by_name.items()):
                         if str(item.get("id", "")).strip() == str(list_id).strip():
                             self._lists_by_name.pop(name, None)
+                for list_type, item in list(self._lists_by_type.items()):
+                    if str(item.get("id", "")).strip() == str(list_id).strip():
+                        self._lists_by_type.pop(list_type, None)
+                if self._lists_cache is not None:
+                    self._lists_cache = [
+                        item for item in self._lists_cache
+                        if str(item.get("id") or "").strip() != str(list_id).strip()
+                    ]
+                    self._lists_cache_at = time.monotonic()
             return True
         except requests.HTTPError as e:
             if e.response is not None and e.response.status_code == 404:
                 logger.info("List %s was already gone", list_id)
+                with self._lists_lock:
+                    if self._lists_cache is not None:
+                        self._lists_cache = [
+                            item for item in self._lists_cache
+                            if str(item.get("id") or "").strip() != str(list_id).strip()
+                        ]
+                        self._lists_cache_at = time.monotonic()
+                    if self._lists_by_name is not None:
+                        for name, item in list(self._lists_by_name.items()):
+                            if str(item.get("id") or "").strip() == str(list_id).strip():
+                                self._lists_by_name.pop(name, None)
+                    for list_type, item in list(self._lists_by_type.items()):
+                        if str(item.get("id") or "").strip() == str(list_id).strip():
+                            self._lists_by_type.pop(list_type, None)
                 return False
             raise
 
@@ -619,7 +677,7 @@ class PublicMetaDBClient:
         page = 1
         while True:
             resp = self._get(f"/api/external/lists/{list_id}/items", params={
-                "page": page, "perPage": 100,
+                "page": page, "perPage": 500,
             })
             if not resp:
                 break

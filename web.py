@@ -12,6 +12,7 @@ import re
 import secrets
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
@@ -5068,15 +5069,29 @@ def _list_sync_capabilities(config: AppConfig, profile_id: str) -> dict:
     destinations = []
     notices = []
     creatable = []
-    for provider, adapter in _build_provider_adapters(config, profile_id=profile_id).items():
-        writable_lists = adapter.safe_target_lists() if adapter.can_write() and adapter.supports_target_lists else []
+    adapters = _build_provider_adapters(config, profile_id=profile_id)
+
+    def enumerate_lists(entry):
+        provider, adapter = entry
+        writable = adapter.safe_target_lists() if adapter.can_write() and adapter.supports_target_lists else []
+        readable = adapter.safe_list_sources() if provider in {"pmdb", "mdblist", "simkl", "anilist", "trakt"} else []
+        return provider, adapter, writable, readable
+
+    entries = list(adapters.items())
+    if entries:
+        with ThreadPoolExecutor(max_workers=min(5, len(entries))) as pool:
+            enumerated = list(pool.map(enumerate_lists, entries))
+    else:
+        enumerated = []
+
+    for provider, adapter, writable_lists, source_entries in enumerated:
         writable_keys = {str(entry.get("key")) for entry in writable_lists}
         if provider in {"pmdb", "mdblist", "trakt", "simkl"} and adapter.can_write():
             simkl_config = getattr(getattr(adapter, "_client", None), "_config", None)
             if provider != "simkl" or (simkl_config and simkl_config.auth_version == "v2"):
                 creatable.append({"provider": provider, "label": adapter.label})
         if provider in {"pmdb", "mdblist", "simkl", "anilist", "trakt"}:
-            for entry in adapter.safe_list_sources():
+            for entry in source_entries:
                 kind = str(entry.get("kind") or "").lower()
                 category = str(entry.get("category") or "")
                 # PMDB/MDBList contribute only actual static lists.  SIMKL and
@@ -5116,7 +5131,7 @@ def _list_sync_capabilities(config: AppConfig, profile_id: str) -> dict:
                 })
     return {"sources": sources, "destinations": destinations, "notices": notices, "creatable": creatable,
             "search_providers": [{"provider": key, "public": key in {"trakt", "mdblist"}}
-                                 for key in _build_provider_adapters(config, profile_id=profile_id)]}
+                                 for key in adapters]}
 
 
 @app.route("/api/profile/list-sync/capabilities", methods=["POST"])
