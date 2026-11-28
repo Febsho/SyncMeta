@@ -219,7 +219,10 @@
       SyncMeta <span class="nav-badge">Admin</span>
     </a>
     <div class="nav-right">
-      <span class="nav-badge" aria-label="Monochrome SyncMeta style">Black &amp; white</span>
+      <label for="admin-theme-select" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Style</label>
+      <select class="theme-select" id="admin-theme-select" data-theme-select onchange="setSyncMetaTheme(this.value)" aria-label="Style">
+        <option value="syncmeta">Black &amp; white</option>
+      </select>
       <button class="btn btn-ghost mode-button" type="button" data-mode-toggle onclick="toggleSyncMetaMode()" aria-label="Toggle light or dark mode">☾ Dark</button>
       {% if view == "dashboard" %}
       <span class="auto-badge"><span class="dot"></span> Auto-refresh 60s</span>
