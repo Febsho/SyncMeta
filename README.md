@@ -887,3 +887,25 @@ read native account data without mixing in curated list selections.
 
 The setup wizard opens only from an explicit setup button; login and delayed status
 responses do not reopen it.
+
+### Connecting accounts reliably
+
+SIMKL connections use the AUTH V2 device flow. Set `SIMKL_V2_CLIENT_ID` on the
+server (a V1 ID cannot be reused). For a **Server apps & services** registration,
+also set `SIMKL_V2_CLIENT_SECRET`. Public/device registrations need only their ID.
+SyncMeta honors the provider's polling interval, increases it after `slow_down`,
+and stops expired or rejected flows. Existing V1 tokens remain usable until the
+account is reconnected. See the [SIMKL device-flow guide](https://api.simkl.org/api-reference/oauth2-device).
+
+AniList's Connect button uses the direct-token PIN flow: approve access, copy the
+complete access token shown by AniList, paste it into SyncMeta, and finish connecting.
+The verified account name is filled in automatically and saved with the token.
+For hosted setup, `ANILIST_CLIENT_ID` is sufficient; set the registered redirect to
+`https://anilist.co/api/v2/oauth/pin`. The legacy authorization-code endpoint remains
+available for clients that supply a client secret. See [AniList authentication](https://docs.anilist.co/guide/auth/).
+
+Trakt device approval saves manual app credentials along with the account tokens;
+expired/denied codes stop polling and rate limits increase the wait. MDBList validates
+its secret before opening consent and checks the returned callback state. Connection
+checks for SIMKL, Trakt and MDBList retain token refresh support and save renewed tokens.
+PublicMetaDB and TMDB continue using API-key validation.

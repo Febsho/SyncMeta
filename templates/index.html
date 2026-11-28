@@ -1916,14 +1916,14 @@
                     <span class="actions-meta" id="anilist-auth-status">Optional: connect only if SyncMeta needs permission to write to AniList.</span>
                   </div>
                   <div class="auth-box hidden" id="anilist-auth-box">
-                    <div class="actions-meta"><strong>1.</strong> Open AniList and approve access. <strong>2.</strong> Copy the code AniList displays. <strong>3.</strong> Return here and finish connecting.</div>
+                    <div class="actions-meta"><strong>1.</strong> Open AniList and approve access. <strong>2.</strong> Copy the access token AniList displays. <strong>3.</strong> Return here and finish connecting.</div>
                     <div class="actions-bar" style="margin-top:8px">
                       <button class="btn btn-sm" type="button" onclick="openAniListVerification()">Open AniList</button>
                       <button class="btn btn-sm" type="button" onclick="copyAniListAuthUrl()">Copy Link</button>
                     </div>
                     <div class="form-row" style="margin-top:8px;margin-bottom:0">
-                      <label for="anilist-auth-code">Code from AniList</label>
-                      <input type="text" id="anilist-auth-code" class="mono" placeholder="Paste the code here" autocomplete="off">
+                      <label for="anilist-auth-code">Access token from AniList</label>
+                      <input id="anilist-auth-code" class="mono" placeholder="Paste the complete access token here" autocomplete="off" type="password">
                     </div>
                     <div class="actions-bar" style="margin-top:8px">
                       <button class="btn btn-sm btn-primary" type="button" id="btn-anilist-auth-finish" onclick="finishAniListAuth()">Finish Connecting</button>
@@ -2604,6 +2604,8 @@
     // the user authorizes there, AniList shows a code, and that code is exchanged
     // server-side for a long-lived access token.
     let anilistAuthUrl = '';
+    let simklPendingAuth = null;
+    let connectionAuthGeneration = 0;
 
     // ── MDBList OAuth (authorization code + PKCE) ──────────────────────────
     // MDBList requires PKCE, so the verifier is generated and held server-side
@@ -2626,6 +2628,7 @@
         setMdbListAuthStatus('Enter your MDBList client ID first.', true);
         return;
       }
+      beginConnectionAuth();
       if (btn) { btn.disabled = true; btn.textContent = 'Starting...'; }
       try {
         const result = await apiPost('/api/mdblist/auth/start', {
@@ -2706,32 +2709,49 @@
       node.style.color = isError ? 'var(--red)' : '';
     }
 
+    function beginConnectionAuth() {
+      connectionAuthGeneration++;
+      clearTimeout(autoSaveTimer);
+      invalidateStatusFetch();
+    }
+
+    function reserveAuthWindow() {
+      const popup = window.open('about:blank', '_blank');
+      if (popup) popup.opener = null;
+      return popup;
+    }
+    function navigateAuthWindow(popup, url) {
+      if (popup && !popup.closed) { popup.location.replace(url); return true; }
+      return false; // The explicit Open button remains usable if popups are blocked.
+    }
+    function closeUnusedAuthWindow(popup) {
+      try { if (popup && !popup.closed && popup.location.href === 'about:blank') popup.close(); } catch {}
+    }
+
     async function startAniListAuth() {
       const btn = el('btn-anilist-auth');
       const clientId = el('anilist-client-id').value.trim();
-      const clientSecret = el('anilist-client-secret').value.trim();
-      if (!hostedOAuth.anilist && !clientId && !hasSavedSecret('anilist', 'client_secret_saved')) {
+      if (!hostedOAuth.anilist && !clientId) {
         setAniListAuthStatus('Enter your AniList client ID from developer settings first.', true);
         return;
       }
-      if (!hostedOAuth.anilist && !clientSecret && !hasSavedSecret('anilist', 'client_secret_saved')) {
-        setAniListAuthStatus('Enter your AniList client secret before starting. You will need it to exchange the one-time code.', true);
-        return;
-      }
       if (btn) { btn.disabled = true; btn.textContent = 'Starting...'; }
+      beginConnectionAuth();
+      const popup = reserveAuthWindow();
       try {
-        const result = await apiPost('/api/anilist/auth/start', { client_id: clientId });
+        const result = await apiPost('/api/anilist/auth/start', { client_id: clientId, flow: 'token' });
         if (!result.ok) {
           setAniListAuthStatus(formatApiError(result.data, 'Could not start AniList auth.'), true);
           return;
         }
         anilistAuthUrl = result.data.authorize_url || '';
         el('anilist-auth-box').classList.remove('hidden');
-        setAniListAuthStatus('AniList authorization opened. Approve access, then paste the one-time code shown by AniList.', false);
-        openAniListVerification();
+        setAniListAuthStatus('Approve access on AniList, then paste the complete access token shown there.', false);
+        navigateAuthWindow(popup, anilistAuthUrl);
       } catch {
         setAniListAuthStatus('Network error while starting AniList auth.', true);
       } finally {
+        closeUnusedAuthWindow(popup);
         if (btn) { btn.disabled = false; btn.textContent = 'Connect AniList'; }
       }
     }
@@ -2761,15 +2781,16 @@
       const btn = el('btn-anilist-auth-finish');
       const code = el('anilist-auth-code').value.trim();
       if (!code) {
-        setAniListAuthStatus('Paste the code AniList showed you.', true);
+        setAniListAuthStatus('Paste the access token AniList showed you.', true);
         return;
       }
+      beginConnectionAuth();
       if (btn) { btn.disabled = true; btn.textContent = 'Connecting...'; }
       try {
         const result = await apiPost('/api/anilist/auth/check', {
           client_id: el('anilist-client-id').value.trim(),
           client_secret: el('anilist-client-secret').value.trim(),
-          code: code,
+          access_token: code,
         });
         if (!result.ok) {
           setAniListAuthStatus(formatApiError(result.data, 'AniList authentication failed.'), true);
@@ -2783,6 +2804,9 @@
         } else if (result.data.access_token) {
           el('anilist-access-token').value = result.data.access_token;
         }
+        if (result.data.username) el('anilist-username').value = result.data.username;
+        saveDraft();
+        fetchPairs();
         el('anilist-auth-box').classList.add('hidden');
         el('anilist-auth-code').value = '';
         anilistAuthUrl = '';
@@ -3293,14 +3317,14 @@
       const syncWatchlistMovies = el('trakt-watchlist-movies-toggle').checked;
       const syncWatchlistShows = el('trakt-watchlist-shows-toggle').checked;
       return {
-        simkl: {
+        simkl: Object.assign({
           client_id: el('simkl-client-id').value.trim(),
           client_secret: el('simkl-client-secret').value.trim(),
           v2_client_id: el('simkl-v2-client-id').value.trim(),
           v2_client_secret: el('simkl-v2-client-secret').value.trim(),
           access_token: el('simkl-access-token').value.trim(),
           selected_statuses: cloneSimklStatuses(simklSelectedStatuses),
-        },
+        }, simklPendingAuth || {}),
         anilist: {
           username: el('anilist-username').value.trim(),
           access_token: el('anilist-access-token').value.trim(),
@@ -3412,6 +3436,7 @@
     }
 
     function populateForm(creds, opts, profileMeta, syncError) {
+      simklPendingAuth = null;
       const meta = profileMeta || {};
       const simkl = creds && creds.simkl ? creds.simkl : {};
       const anilist = creds && creds.anilist ? creds.anilist : {};
@@ -3562,14 +3587,14 @@
     function updateDots() {
       ensureLinkedSourceDefaults(false);
       const creds = gatherCreds();
-      setDot('dot-simkl', !!(creds.simkl.client_id && hasSecretInputOrSaved('simkl-access-token', 'simkl', 'access_token_saved')));
+      setDot('dot-simkl', isSimklLinked());
       setDot('dot-anilist', !!creds.anilist.username);
       setDot('dot-trakt', !!(creds.trakt.client_id && hasSecretInputOrSaved('trakt-access-token', 'trakt', 'access_token_saved')));
       setDot('dot-mdblist', mdblistHasCredential());
       setDot('dot-pmdb', hasSecretInputOrSaved('pmdb-api-key', 'pmdb', 'api_key_saved'));
       setDot('dot-tmdb', hasSecretInputOrSaved('tmdb-api-key', 'tmdb', 'api_key_saved'));
       // Mirror connection state onto the Sync view's pipeline cards.
-      setDot('dot-pipe-simkl', !!(creds.simkl.client_id && hasSecretInputOrSaved('simkl-access-token', 'simkl', 'access_token_saved')));
+      setDot('dot-pipe-simkl', isSimklLinked());
       setDot('dot-pipe-anilist', !!creds.anilist.username);
       setDot('dot-pipe-trakt', !!(creds.trakt.client_id && hasSecretInputOrSaved('trakt-access-token', 'trakt', 'access_token_saved')));
       setDot('dot-pipe-mdblist', mdblistHasCredential());
@@ -6692,6 +6717,8 @@
       el('btn-simkl-auth').disabled = true;
       setSimklAuthStatus('Requesting SIMKL AUTH V2 device code...', false);
 
+      beginConnectionAuth();
+      const popup = reserveAuthWindow();
       try {
         const result = await apiPost('/api/simkl/device/start', {
           v2_client_id: clientId,
@@ -6715,11 +6742,12 @@
         saveSimklPinState(state);
         setSimklAuthCode(pin.user_code);
         setSimklAuthStatus('Press Allow on the SIMKL page. Connecting automatically…', false);
-        window.open(buildSimklVerifyUrl(pin.verification_url, pin.user_code, pin.verification_url_complete), '_blank', 'noopener');
-        scheduleSimklPinCheck(1000);
+        navigateAuthWindow(popup, buildSimklVerifyUrl(pin.verification_url, pin.user_code, pin.verification_url_complete));
+        scheduleSimklPinCheck(Math.max(5, state.interval) * 1000);
       } catch {
         setSimklAuthStatus('Network error while starting SIMKL auth.', true);
       } finally {
+        closeUnusedAuthWindow(popup);
         el('btn-simkl-auth').disabled = false;
       }
     }
@@ -6735,6 +6763,8 @@
       el('btn-trakt-auth').disabled = true;
       setTraktAuthStatus('Requesting Trakt device code...', false);
 
+      beginConnectionAuth();
+      const popup = reserveAuthWindow();
       try {
         const payload = { client_id: clientId };
         if (clientSecret) payload.client_secret = clientSecret;
@@ -6758,11 +6788,12 @@
         setTraktAuthCode(data.user_code);
         setTraktAuthStatus(`Approve code ${data.user_code} on Trakt. Waiting for confirmation...`, false);
         try { await navigator.clipboard.writeText(data.user_code); showToast(`Code ${data.user_code} copied — paste it on the Trakt page opening now.`, false, true); } catch {}
-        window.open(data.verification_url || 'https://trakt.tv/activate', '_blank', 'noopener');
-        scheduleTraktDeviceCheck(1000);
+        navigateAuthWindow(popup, data.verification_url || 'https://trakt.tv/activate');
+        scheduleTraktDeviceCheck(Math.max(5, state.interval) * 1000);
       } catch {
         setTraktAuthStatus('Network error while starting Trakt auth.', true);
       } finally {
+        closeUnusedAuthWindow(popup);
         el('btn-trakt-auth').disabled = false;
       }
     }
@@ -6791,6 +6822,12 @@
       try {
         const result = await apiPost('/api/simkl/device/check', { device_handle: state.device_handle });
 
+        if (['expired', 'failed'].includes(result.data.status)) {
+          clearSimklPinState(); setSimklAuthCode('');
+          setSimklAuthStatus(result.data.message || 'SIMKL authorization expired or was rejected. Start connecting again.', true);
+          return;
+        }
+        if (result.data.interval) { state.interval = Math.max(5, Number(result.data.interval)); saveSimklPinState(state); }
         if (!result.ok) {
           setSimklAuthStatus(formatApiError(result.data, 'Could not check SIMKL auth.'), true);
           scheduleSimklPinCheck((state.interval || 5) * 1000);
@@ -6800,12 +6837,23 @@
         if (result.data.status === 'approved') {
           clearSimklPinState();
           setSimklAuthCode('');
-          updateDots();
-          el('simkl-connection-version').textContent = 'Connected · AUTH V2';
+          simklPendingAuth = {auth_version: 'v2'};
+          if (result.data.saved) {
+            secretState.simkl = {...secretState.simkl, access_token_saved: true};
+            setSecretInputState('simkl-access-token', 'simkl', 'access_token_saved', 'Filled after connecting');
+          } else {
+            Object.assign(simklPendingAuth, {access_token: result.data.access_token, refresh_token: result.data.refresh_token,
+              access_token_expires_at: result.data.access_token_expires_at});
+            el('simkl-access-token').value = result.data.access_token || '';
+          }
+          updateDots(); saveDraft();
+          const versionNode = el('simkl-connection-version');
+          if (versionNode) versionNode.textContent = 'Connected · AUTH V2';
           setSimklAuthStatus('Connected · AUTH V2', false);
           showToast('SIMKL AUTH V2 connected.', false, true);
           if (sessionProfileId) {
             await _forceStatusRefresh(); await fetchPairs();
+            testConnections('simkl');
             const editor = el('list-sync-editor');
             if (editor && editor.style.display !== 'none' && editor.innerHTML) await openListSyncEditor();
           }
@@ -6815,6 +6863,7 @@
         setSimklAuthStatus('Waiting for SIMKL approval…', false);
         scheduleSimklPinCheck((state.interval || 5) * 1000);
       } catch {
+        if (!loadSimklPinState()) return; // Approval was saved; a later UI refresh is not an auth failure.
         setSimklAuthStatus('Network error while checking SIMKL auth.', true);
         scheduleSimklPinCheck((state.interval || 5) * 1000);
       }
@@ -6838,6 +6887,14 @@
           device_code: state.device_code,
         });
 
+        if (result.data.status === 'failed') {
+          clearTraktDeviceState(); setTraktAuthCode('');
+          setTraktAuthStatus(result.data.message || 'Trakt authorization expired or was denied. Connect again.', true);
+          return;
+        }
+        if (result.data.error === 'slow_down') {
+          state.interval = Math.max(5, state.interval || 5) + 5; saveTraktDeviceState(state);
+        }
         if (!result.ok) {
           setTraktAuthStatus(formatApiError(result.data, 'Could not check Trakt auth.'), true);
           scheduleTraktDeviceCheck((state.interval || 5) * 1000);
@@ -8441,6 +8498,7 @@
       const saveBtns = announce ? Array.from(document.querySelectorAll('button[onclick="saveProfile()"]')) : [];
       saveBtns.forEach(b => { b.disabled = true; b.dataset.origText = b.textContent; b.textContent = 'Saving...'; });
 
+      const authGeneration = connectionAuthGeneration;
       try {
         const payload = {
           profile_id: auth.profile_id,
@@ -8457,6 +8515,10 @@
         }
 
         const profile = result.data.profile;
+        if (authGeneration !== connectionAuthGeneration) {
+          saveBtns.forEach(b => { b.disabled = false; b.textContent = b.dataset.origText || 'Save Profile'; });
+          return profile; // A newer provider login owns the form state now.
+        }
         invalidateStatusFetch();
         // The tokens are on the profile now, so stop carrying them in memory.
         mdblistPendingAuth = null;
@@ -10898,6 +10960,7 @@
     }
 
     document.querySelectorAll('#view-settings input:not([readonly]), #sync-settings input:not([readonly])').forEach(input => {
+      if (input.closest('.auth-box')) return;
       input.addEventListener('input', scheduleAutoSave);
       input.addEventListener('change', scheduleAutoSave);
     });

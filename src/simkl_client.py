@@ -488,11 +488,12 @@ class SimklClient:
             token = self._oauth2_post("/oauth2/token", {
                 "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
                 "client_id": self._config.client_id,
+                **({"client_secret": self._config.client_secret} if self._config.client_secret else {}),
                 "device_code": device_code,
             })
         except SimklApiError as exc:
-            if exc.error in {"authorization_pending", "slow_down", "expired_token"}:
-                return {"status": "pending" if exc.error != "expired_token" else "expired", "error": exc.error}
+            if exc.error in {"authorization_pending", "slow_down", "expired_token", "access_denied", "invalid_client"}:
+                return {"status": "expired" if exc.error == "expired_token" else "failed" if exc.error in {"access_denied", "invalid_client"} else "pending", "error": exc.error, "message": str(exc)}
             raise
         return {"status": "approved", **self._apply_v2_tokens(token)}
 

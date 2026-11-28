@@ -278,21 +278,29 @@ class TraktClient:
         return data
 
     def poll_device_token(self, device_code: str) -> dict:
+        # Device polling owns its retry interval. Generic POST retry would hide
+        # slow_down from the browser and re-poll inside the same HTTP request.
         try:
-            data = self._post("/oauth/device/token", {
-                "code": device_code,
-                "client_id": self._config.client_id,
+            data = self._request("POST", "/oauth/device/token", json={
+                "code": device_code, "client_id": self._config.client_id,
                 "client_secret": self._config.client_secret,
             })
             if not data:
                 raise RuntimeError("Failed to retrieve Trakt device token")
             return data
         except requests.HTTPError as exc:
-            if exc.response is not None and exc.response.text:
-                try:
-                    return exc.response.json()
-                except ValueError:
-                    pass
+            response = exc.response
+            if response is None:
+                raise
+            try:
+                payload = response.json() or {}
+            except ValueError:
+                payload = {}
+            defaults = {400: "authorization_pending", 404: "invalid_grant", 409: "invalid_grant",
+                        410: "expired_token", 418: "access_denied", 429: "slow_down",
+                        401: "invalid_client", 403: "invalid_client"}
+            if response.status_code in defaults:
+                return {**payload, "error": payload.get("error") or defaults[response.status_code]}
             raise
 
     def get_watchlist(self) -> list[dict]:

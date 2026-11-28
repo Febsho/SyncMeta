@@ -3171,13 +3171,17 @@ class ProfileStore:
             raise PermissionError("Invalid profile password")
         return profile
 
-    def update_trakt_tokens(self, profile_id: str, access_token: str, refresh_token: str, access_token_expires_at: str = "") -> None:
+    def update_trakt_tokens(self, profile_id: str, access_token: str, refresh_token: str, access_token_expires_at: str = "", *, client_id: str = "", client_secret: str = "") -> None:
         """Persist refreshed Trakt OAuth tokens without touching any other profile state."""
         with self._lock:
             try:
                 profile = self._get_profile_locked(profile_id)
             except KeyError:
                 return
+            if client_id:
+                profile["credentials"]["trakt"]["client_id"] = client_id
+            if client_secret:
+                profile["credentials"]["trakt"]["client_secret"] = client_secret
             profile["credentials"]["trakt"]["access_token"] = access_token
             if refresh_token:
                 profile["credentials"]["trakt"]["refresh_token"] = refresh_token
@@ -3219,7 +3223,7 @@ class ProfileStore:
             self._save_locked()
 
     def update_anilist_auth(
-        self, profile_id: str, client_id: str, client_secret: str, access_token: str,
+        self, profile_id: str, client_id: str, client_secret: str, access_token: str, username: str = "",
     ) -> None:
         """Persist AniList OAuth results without touching any other profile state.
 
@@ -3235,6 +3239,8 @@ class ProfileStore:
                 anilist["client_secret"] = client_secret
             if access_token:
                 anilist["access_token"] = access_token
+            if username:
+                anilist["username"] = username
             profile["updated_at"] = utc_now_iso()
             self._save_locked()
 

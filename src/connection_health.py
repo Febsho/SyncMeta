@@ -48,7 +48,7 @@ def _configured(provider: str, credentials: dict) -> bool:
     if provider == "trakt":
         return bool(row.get("client_id") and row.get("access_token"))
     if provider == "anilist":
-        return bool(row.get("username"))
+        return bool(row.get("username") or row.get("access_token"))
     if provider == "mdblist":
         # Either auth mode is enough: an OAuth token is a working credential,
         # and a profile that connected that way has no api key at all.
@@ -58,7 +58,7 @@ def _configured(provider: str, credentials: dict) -> bool:
 
 def _error(provider: str, exc: Exception) -> dict:
     response = getattr(exc, "response", None)
-    status_code = getattr(response, "status_code", None)
+    status_code = getattr(response, "status_code", None) or getattr(exc, "status_code", None)
     if isinstance(exc, TmdbError):
         status_code = exc.status_code
     retry_after = None
@@ -117,7 +117,8 @@ def _check_anilist(credentials: dict) -> dict:
                    writable=bool(token), identity=identity)
 
 
-def check_provider(provider: str, credentials: dict, *, trakt_token_callback: Callable | None = None) -> dict:
+def check_provider(provider: str, credentials: dict, *, trakt_token_callback: Callable | None = None, simkl_token_callback: Callable | None = None,
+                   mdblist_token_callback: Callable | None = None) -> dict:
     if provider not in PROVIDERS:
         raise ValueError(f"Unknown provider: {provider}")
     if not _configured(provider, credentials):
@@ -133,7 +134,10 @@ def check_provider(provider: str, credentials: dict, *, trakt_token_callback: Ca
             return _result(provider, "healthy", "ok", "TMDB is reachable.", readable=True)
         if provider == "simkl":
             SimklClient(SimklConfig(client_id=row["client_id"], client_secret=row.get("client_secret", ""),
-                                    access_token=row["access_token"])).get_activities()
+                                    access_token=row["access_token"], auth_version=row.get("auth_version", "v1"),
+                                    refresh_token=row.get("refresh_token", ""),
+                                    access_token_expires_at=row.get("access_token_expires_at", ""),
+                                    token_refreshed_callback=simkl_token_callback)).get_activities()
             return _result(provider, "healthy", "ok", "SIMKL is reachable.", readable=True, writable=True)
         if provider == "trakt":
             client = TraktClient(
@@ -149,9 +153,11 @@ def check_provider(provider: str, credentials: dict, *, trakt_token_callback: Ca
             return _check_anilist(credentials)
         mdblist_config = MdbListConfig(
             api_key=row.get("api_key", ""),
-            access_token=row.get("access_token", ""),
+            access_token=row.get("access_token", ""), client_id=row.get("client_id", ""),
+            client_secret=row.get("client_secret", ""), refresh_token=row.get("refresh_token", ""),
+            access_token_expires_at=row.get("access_token_expires_at", ""),
         )
-        MdbListClient(mdblist_config).get_user_lists()
+        MdbListClient(mdblist_config, token_refreshed_callback=mdblist_token_callback).get_user_lists()
         return _result(provider, "healthy", "ok", "MDBList is reachable.", readable=True,
                        writable=bool(row.get("access_token")))
     except Exception as exc:
@@ -159,7 +165,8 @@ def check_provider(provider: str, credentials: dict, *, trakt_token_callback: Ca
 
 
 def check_connections(credentials: dict, providers: list[str] | None = None,
-                      *, trakt_token_callback: Callable | None = None) -> list[dict]:
+                      *, trakt_token_callback: Callable | None = None, simkl_token_callback: Callable | None = None,
+                   mdblist_token_callback: Callable | None = None) -> list[dict]:
     selected = list(dict.fromkeys(providers or PROVIDERS))
     unknown = [provider for provider in selected if provider not in PROVIDERS]
     if unknown:
@@ -167,7 +174,8 @@ def check_connections(credentials: dict, providers: list[str] | None = None,
     results: dict[str, dict] = {}
     with ThreadPoolExecutor(max_workers=min(3, max(1, len(selected)))) as pool:
         futures = {
-            pool.submit(check_provider, provider, credentials, trakt_token_callback=trakt_token_callback): provider
+            pool.submit(check_provider, provider, credentials, trakt_token_callback=trakt_token_callback,
+                        simkl_token_callback=simkl_token_callback, mdblist_token_callback=mdblist_token_callback): provider
             for provider in selected
         }
         for future in as_completed(futures):

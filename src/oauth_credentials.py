@@ -12,7 +12,7 @@ def get_oauth_app_credentials(provider: str, profile_credentials: dict | None = 
     prefix = provider.upper()
     client_id = str(os.getenv(f"{prefix}_CLIENT_ID", "")).strip()
     client_secret = str(os.getenv(f"{prefix}_CLIENT_SECRET", "")).strip()
-    if client_id and client_secret:
+    if client_id and (client_secret or provider == "anilist"):
         return {"client_id": client_id, "client_secret": client_secret, "hosted": True}
     row = (profile_credentials or {}).get(provider, {}) if isinstance(profile_credentials, dict) else {}
     return {"client_id": str(row.get("client_id", "")).strip(), "client_secret": str(row.get("client_secret", "")).strip(), "hosted": False}
@@ -33,5 +33,5 @@ def hosted_oauth_status() -> dict[str, bool]:
     status = {provider: bool(get_oauth_app_credentials(provider)["hosted"]) for provider in sorted(_PROVIDERS)}
     # SIMKL's V2 registration is deliberately separate from V1.  The UI only
     # needs to know that its server can start a connection, never the ID/secret.
-    status["simkl"] = status["simkl"] or bool(str(os.getenv("SIMKL_V2_CLIENT_ID", "")).strip())
+    status["simkl"] = bool(str(os.getenv("SIMKL_V2_CLIENT_ID", "")).strip())
     return status

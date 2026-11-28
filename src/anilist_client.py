@@ -177,14 +177,14 @@ _ROOT_FORMAT_PRIORITY = {
 }
 
 
-def build_authorize_url(client_id: str) -> str:
-    """Authorization-code URL for the pin redirect."""
+def build_authorize_url(client_id: str, response_type: str = "code") -> str:
+    """Build AniList's PIN redirect for a code or direct-token grant."""
     from urllib.parse import urlencode
 
     query = urlencode({
         "client_id": str(client_id or "").strip(),
         "redirect_uri": OAUTH_PIN_REDIRECT_URI,
-        "response_type": "code",
+        "response_type": "token" if response_type == "token" else "code",
     })
     return f"{OAUTH_AUTHORIZE_URL}?{query}"
 
@@ -462,6 +462,17 @@ class AniListClient:
         adapter = HTTPAdapter(max_retries=retry)
         session.mount("https://", adapter)
         return session
+
+    def get_viewer(self) -> dict:
+        """Validate the token and identify its owner before saving a connection."""
+        response = self._session.post(GRAPHQL_URL,
+            json={"query": "query { Viewer { id name } }", "variables": {}}, timeout=REQUEST_TIMEOUT)
+        response.raise_for_status()
+        payload = response.json()
+        viewer = (payload.get("data") or {}).get("Viewer")
+        if payload.get("errors") or not isinstance(viewer, dict) or not viewer.get("name"):
+            raise ValueError("AniList could not verify this access token. Reconnect and paste the complete token.")
+        return viewer
 
     def _query(self, query: str, variables: dict, _retries: int = 3) -> dict | None:
         logger.debug("AniList query variables=%s", variables)

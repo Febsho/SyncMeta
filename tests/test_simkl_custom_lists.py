@@ -127,7 +127,7 @@ class SimklCustomListTests(unittest.TestCase):
         self.assertEqual(client._config.refresh_token, "refresh")
         self.assertEqual(requests_seen[0][1], {"client_id": "v2-client", "scope": "media:read media:write"})
         self.assertEqual(requests_seen[1][1]["grant_type"], "urn:ietf:params:oauth:grant-type:device_code")
-        self.assertNotIn("client_secret", requests_seen[1][1])
+        self.assertEqual(requests_seen[1][1]["client_secret"], "confidential-secret")
 
     def test_v2_oauth_post_uses_form_content_type_and_required_query_parameters(self):
         client = SimklClient(SimklConfig(client_id="v2-client", auth_version="v2"))

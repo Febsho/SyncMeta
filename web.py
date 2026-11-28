@@ -2162,7 +2162,7 @@ def index():
                 "ok": False,
                 "error": description or oauth_error or "MDBList authorization was declined.",
             }
-        elif returned_state and returned_state != flow_id:
+        elif not returned_state or returned_state != flow_id:
             callback = {"ok": False, "error": "MDBList returned an invalid authorization state."}
         elif not pending:
             callback = {
@@ -2374,6 +2374,9 @@ def api_simkl_device_start():
         "interval": pin_data.get("interval", 5),
         "expires_in": pin_data.get("expires_in", 900),
     }
+    for expired_handle, pending in list(_simkl_device_authorizations.items()):
+        if time.time() >= pending.get("expires_at", 0):
+            _simkl_device_authorizations.pop(expired_handle, None)
     handle = secrets.token_urlsafe(24)
     _simkl_device_authorizations[handle] = {
         "profile_id": _current_profile_id(), "client": client,
@@ -2384,6 +2387,9 @@ def api_simkl_device_start():
         "v2_client_id": "" if app_credentials["hosted"] else client_id,
         "v2_client_secret": "" if app_credentials["hosted"] else client_secret,
         "selected_statuses": body.get("selected_statuses"),
+        "interval": max(5, int(pin_data.get("interval") or 5)),
+        "next_poll_at": time.time() + max(5, int(pin_data.get("interval") or 5)),
+        "lock": threading.Lock(),
     }
     return jsonify({**response, "device_handle": handle})
 
@@ -2398,32 +2404,41 @@ def api_simkl_device_check():
         _simkl_device_authorizations.pop(handle, None)
         return jsonify({"status": "expired"})
 
-    try:
-        check = state["client"].poll_device_authorization(state["device_code"]) or {}
-    except Exception as exc:
-        logger.exception("Failed to check SIMKL AUTH V2 device auth")
-        return _json_error(
-            f"Failed to check SIMKL auth: {exc}",
-            400,
-            provider="SIMKL",
-            hint=_derive_provider_hint("SIMKL", exc),
-        )
-
-    if check.get("status") == "approved":
-        profile_id = str(state["profile_id"])
-        _profile_store.update_simkl_auth(profile_id, access_token=state["client"]._config.access_token,
-                                         refresh_token=state["client"]._config.refresh_token,
-                                         access_token_expires_at=state["client"]._config.access_token_expires_at,
-                                         v2_client_id=state.get("v2_client_id", ""),
-                                         v2_client_secret=state.get("v2_client_secret", ""),
-                                         selected_statuses=state.get("selected_statuses"))
-        _simkl_device_authorizations.pop(handle, None)
-        return jsonify({"status": "approved", "auth_version": "v2"})
-
-    return jsonify({
-        "status": check.get("status", "pending"),
-        "error": check.get("error", ""),
-    })
+    # Serialize browser tabs and enforce the provider's poll window server-side.
+    # A too-early poll is answered locally, so it cannot re-arm SIMKL's limit.
+    with state["lock"]:
+        if _simkl_device_authorizations.get(handle) is not state:
+            return jsonify({"status": "expired"})
+        now = time.time()
+        if now < state["next_poll_at"]:
+            return jsonify({"status": "pending", "interval": max(1, int(state["next_poll_at"] - now + 1))})
+        try:
+            check = state["client"].poll_device_authorization(state["device_code"]) or {}
+        except Exception as exc:
+            state["next_poll_at"] = time.time() + state["interval"]
+            logger.warning("SIMKL device check failed: %s", type(exc).__name__)
+            return _json_error("Could not reach SIMKL. The authorization will retry.", 502, provider="SIMKL")
+        if check.get("error") == "slow_down":
+            state["interval"] += 5
+        state["next_poll_at"] = time.time() + state["interval"]
+        if check.get("status") == "approved":
+            profile_id = state["profile_id"]
+            config = state["client"]._config
+            if profile_id:
+                _profile_store.update_simkl_auth(profile_id, access_token=config.access_token,
+                    refresh_token=config.refresh_token, access_token_expires_at=config.access_token_expires_at,
+                    v2_client_id=state.get("v2_client_id", ""), v2_client_secret=state.get("v2_client_secret", ""),
+                    selected_statuses=state.get("selected_statuses"))
+            _simkl_device_authorizations.pop(handle, None)
+            result = {"status": "approved", "auth_version": "v2", "saved": bool(profile_id)}
+            if not profile_id:
+                result.update({"access_token": config.access_token, "refresh_token": config.refresh_token,
+                               "access_token_expires_at": config.access_token_expires_at})
+            return jsonify(result)
+        if check.get("status") in {"expired", "failed"}:
+            _simkl_device_authorizations.pop(handle, None)
+        return jsonify({"status": check.get("status", "pending"), "error": check.get("error", ""),
+                        "message": check.get("message", ""), "interval": state["interval"]})
 
 
 # Compatibility-only AUTH V1 endpoints.  The UI never calls these; retained so
@@ -2466,7 +2481,7 @@ def api_anilist_auth_start():
         return _json_error("AniList client ID is required", 400)
 
     return jsonify({
-        "authorize_url": anilist_build_authorize_url(client_id),
+        "authorize_url": anilist_build_authorize_url(client_id, response_type="token" if body.get("flow") == "token" else "code"),
         "redirect_uri": ANILIST_PIN_REDIRECT_URI,
     })
 
@@ -2480,6 +2495,7 @@ def api_anilist_auth_check():
     client_id = str(app_credentials["client_id"] if app_credentials["hosted"] else body.get("client_id") or app_credentials["client_id"]).strip()
     client_secret = str(app_credentials["client_secret"] if app_credentials["hosted"] else body.get("client_secret") or app_credentials["client_secret"]).strip()
     code = str(body.get("code", "")).strip()
+    supplied_token = str(body.get("access_token") or "").strip()
 
     # Fall back to the stored credentials so a saved secret need not be retyped.
     if private_profile and not app_credentials["hosted"]:
@@ -2489,13 +2505,15 @@ def api_anilist_auth_check():
 
     if not client_id:
         return _json_error("AniList client ID is required", 400)
-    if not client_secret:
+    if not client_secret and not supplied_token:
         return _json_error("AniList client secret is required", 400)
-    if not code:
-        return _json_error("Paste the code AniList showed you", 400)
+    if not code and not supplied_token:
+        return _json_error("Paste the token or code AniList showed you", 400)
 
     try:
-        access_token = anilist_exchange_code_for_token(client_id, client_secret, code)
+        access_token = supplied_token or anilist_exchange_code_for_token(client_id, client_secret, code)
+        viewer = AniListClient(AniListConfig(access_token=access_token)).get_viewer()
+        username = str(viewer["name"])
     except ValueError as exc:
         return _json_error(
             str(exc), 400,
@@ -2516,13 +2534,13 @@ def api_anilist_auth_check():
                 profile_id,
                 "" if app_credentials["hosted"] else client_id,
                 "" if app_credentials["hosted"] else client_secret,
-                access_token,
+                access_token, username=username,
             )
             saved = True
         except KeyError:
             saved = False
 
-    return jsonify({"status": "approved", "access_token": access_token, "saved": saved})
+    return jsonify({"status": "approved", "username": username, "access_token": access_token if not saved else "", "saved": saved})
 
 
 def _exchange_mdblist_authorization(
@@ -2598,6 +2616,8 @@ def api_mdblist_auth_start():
 
     if not client_id:
         return _json_error("MDBList client ID is required", 400)
+    if not client_secret:
+        return _json_error("MDBList client secret is required", 400)
     if not redirect_uri:
         return _json_error("A redirect URL is required", 400)
 
@@ -2741,7 +2761,7 @@ def api_trakt_device_check():
         error_code = str(payload.get("error", "")).strip().lower()
         if error_code in {"authorization_pending", "slow_down"}:
             return jsonify({
-                "status": "pending",
+                "status": "pending", "error": error_code,
                 "message": payload.get("error_description") or payload.get("message") or payload.get("error") or "",
             })
         if error_code in {"expired_token", "access_denied"}:
@@ -2758,6 +2778,12 @@ def api_trakt_device_check():
             hint=_derive_provider_hint("Trakt", exc),
         )
 
+    error_code = str(data.get("error") or "").lower()
+    if error_code:
+        terminal = error_code not in {"authorization_pending", "slow_down"}
+        return jsonify({"status": "failed" if terminal else "pending", "error": error_code,
+                        "message": data.get("error_description") or data.get("message") or error_code})
+
     if data.get("access_token"):
         expires_at = TraktClient._expires_at_from_token_payload(data)
         profile_id = _current_profile_id()
@@ -2767,6 +2793,8 @@ def api_trakt_device_check():
                 str(data.get("access_token") or ""),
                 str(data.get("refresh_token") or ""),
                 expires_at,
+                client_id="" if app_credentials["hosted"] else client_id,
+                client_secret="" if app_credentials["hosted"] else client_secret,
             )
         return jsonify({
             "status": "approved",
@@ -3125,6 +3153,9 @@ def api_profile_connections_check():
             trakt_token_callback=lambda access, refresh, expires="": _profile_store.update_trakt_tokens(
                 profile_id, access, refresh, expires
             ),
+            simkl_token_callback=lambda access, refresh, expires="": _profile_store.update_simkl_auth(
+                profile_id, access_token=access, refresh_token=refresh, access_token_expires_at=expires),
+            mdblist_token_callback=_mdblist_token_callback(profile_id),
         )
         checks_by_provider.update({row["provider"]: row for row in fresh})
         if not has_draft:

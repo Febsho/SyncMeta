@@ -1771,7 +1771,8 @@ class WebTests(unittest.TestCase):
         self.assertEqual(missing_code.status_code, 400)
 
     @patch("web.anilist_exchange_code_for_token")
-    def test_anilist_auth_check_stores_the_token_on_the_profile(self, exchange) -> None:
+    @patch("web.AniListClient.get_viewer", return_value={"id": 42, "name": "AuthenticatedUser"})
+    def test_anilist_auth_check_stores_the_token_on_the_profile(self, viewer, exchange) -> None:
         exchange.return_value = "fresh-token"
         profile = self._make_anilist_profile("")
         self.client.post("/api/profile/login", json={"profile_id": profile["profile_id"], "password": "secret"})
@@ -1796,7 +1797,8 @@ class WebTests(unittest.TestCase):
         self.assertEqual(providers["anilist"]["writes"], ["watchlist", "collection", "history"])
 
     @patch("web.anilist_exchange_code_for_token")
-    def test_anilist_auth_check_reuses_the_saved_secret(self, exchange) -> None:
+    @patch("web.AniListClient.get_viewer", return_value={"id": 42, "name": "AuthenticatedUser"})
+    def test_anilist_auth_check_reuses_the_saved_secret(self, viewer, exchange) -> None:
         # A saved secret is masked in the form, so the client must be able to
         # finish connecting without the user retyping it.
         exchange.return_value = "tok"
