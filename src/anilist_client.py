@@ -178,14 +178,22 @@ _ROOT_FORMAT_PRIORITY = {
 
 
 def build_authorize_url(client_id: str, response_type: str = "code") -> str:
-    """Build AniList's PIN redirect for a code or direct-token grant."""
+    """Build an AniList code-grant or implicit-token authorization URL.
+
+    AniList's implicit grant derives its redirect URI from the registered app
+    settings and documents only ``client_id`` + ``response_type=token``. Passing
+    ``redirect_uri`` on that request can make the authorization server reject
+    the grant. The code grant still needs the explicit PIN URI for its exchange.
+    """
     from urllib.parse import urlencode
 
-    query = urlencode({
+    params = {
         "client_id": str(client_id or "").strip(),
-        "redirect_uri": OAUTH_PIN_REDIRECT_URI,
         "response_type": "token" if response_type == "token" else "code",
-    })
+    }
+    if params["response_type"] == "code":
+        params["redirect_uri"] = OAUTH_PIN_REDIRECT_URI
+    query = urlencode(params)
     return f"{OAUTH_AUTHORIZE_URL}?{query}"
 
 
