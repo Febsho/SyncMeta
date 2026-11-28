@@ -2136,7 +2136,12 @@ def _reset_log_profile(response):
 def _compress_response(response):
     if (
         "gzip" not in request.headers.get("Accept-Encoding", "")
-        or not response.content_type.startswith("application/json")
+        or not (
+            response.content_type.startswith("application/json")
+            or response.content_type.startswith("text/")
+            or "javascript" in response.content_type
+            or "svg" in response.content_type
+        )
         or response.status_code < 200
         or response.status_code >= 300
         or response.direct_passthrough
@@ -2145,7 +2150,9 @@ def _compress_response(response):
     data = response.get_data()
     if len(data) < 512:
         return response
-    compressed = _gzip.compress(data, compresslevel=6)
+    # Level 1 keeps CPU overhead low on small Docker hosts while still greatly
+    # reducing the large inline HTML document and JSON status payloads.
+    compressed = _gzip.compress(data, compresslevel=1)
     if len(compressed) >= len(data):
         return response
     response.set_data(compressed)

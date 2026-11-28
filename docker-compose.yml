@@ -28,13 +28,13 @@ services:
       # Keep at 1. The scheduler and sync runner live in the process, so a
       # second worker is a second scheduler running the same syncs twice.
       SYNCMETA_GUNICORN_WORKERS: ${SYNCMETA_GUNICORN_WORKERS:-1}
-      SYNCMETA_GUNICORN_THREADS: ${SYNCMETA_GUNICORN_THREADS:-6}
+      SYNCMETA_GUNICORN_THREADS: ${SYNCMETA_GUNICORN_THREADS:-8}
       SYNCMETA_GUNICORN_TIMEOUT: ${SYNCMETA_GUNICORN_TIMEOUT:-120}
       SYNCMETA_SCHEDULER_STARTUP_GRACE_SECONDS: ${SYNCMETA_SCHEDULER_STARTUP_GRACE_SECONDS:-20}
       SYNCMETA_MAPPING_WRITE_WORKERS: ${SYNCMETA_MAPPING_WRITE_WORKERS:-1}
     volumes:
       - ./data:/app/data
-    cpus: ${SYNCMETA_CPU_LIMIT:-1.0}
+    cpus: ${SYNCMETA_CPU_LIMIT:-2.0}
     mem_limit: ${SYNCMETA_MEMORY_LIMIT:-1536m}
     mem_reservation: ${SYNCMETA_MEMORY_RESERVATION:-768m}
     healthcheck:

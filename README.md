@@ -624,7 +624,7 @@ Running multiple Gunicorn processes would therefore create multiple schedulers c
 Use additional threads instead:
 
 ```env
-SYNCMETA_GUNICORN_THREADS=6
+SYNCMETA_GUNICORN_THREADS=8
 ```
 
 ---

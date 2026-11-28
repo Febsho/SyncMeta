@@ -92,6 +92,16 @@ SETTINGS: tuple[Setting, ...] = (
         "Seconds the login attempt counter looks back over.",
         default="900", minimum=30, maximum=86400,
     ),
+    Setting(
+        "SYNCMETA_ACCESS_MAX_ATTEMPTS", "Site password attempts", "access",
+        "Failed site-password attempts from one client before throttling.",
+        default="10", minimum=1, maximum=1000,
+    ),
+    Setting(
+        "SYNCMETA_ACCESS_WINDOW_SECONDS", "Site password throttle window", "access",
+        "Seconds the site-password attempt counter looks back over.",
+        default="900", minimum=30, maximum=86400,
+    ),
 
     # ── scheduler ────────────────────────────────────────────────────────────
     Setting(
@@ -121,6 +131,26 @@ SETTINGS: tuple[Setting, ...] = (
         "SYNCMETA_SCHEDULE_JITTER_SECONDS", "Schedule jitter", "scheduler",
         "Random spread applied to each profile's next run so they do not all fire "
         "at the same second.",
+        default="900", minimum=0, maximum=21600,
+    ),
+    Setting(
+        "SYNCMETA_LIST_SYNC_JITTER_SECONDS", "List sync jitter", "scheduler",
+        "Overrides the schedule spread for catalog syncs. 0 disables the spread.",
+        default="900", minimum=0, maximum=21600,
+    ),
+    Setting(
+        "SYNCMETA_HISTORY_SYNC_JITTER_SECONDS", "History sync jitter", "scheduler",
+        "Overrides the schedule spread for watch-history syncs. 0 disables the spread.",
+        default="900", minimum=0, maximum=21600,
+    ),
+    Setting(
+        "SYNCMETA_RESUME_SYNC_JITTER_SECONDS", "Continue Watching jitter", "scheduler",
+        "Overrides the schedule spread for Continue Watching syncs. 0 disables the spread.",
+        default="900", minimum=0, maximum=21600,
+    ),
+    Setting(
+        "SYNCMETA_PAIR_SYNC_JITTER_SECONDS", "Service pair jitter", "scheduler",
+        "Overrides the schedule spread for service-to-service pairs. 0 disables the spread.",
         default="900", minimum=0, maximum=21600,
     ),
 
@@ -160,6 +190,33 @@ SETTINGS: tuple[Setting, ...] = (
         "SYNCMETA_ANILIST_PREWARM_LIMIT", "AniList prewarm limit", "concurrency",
         "Anime titles pre-resolved before a sync starts. 0 disables prewarming.",
         default="100", minimum=0, maximum=200,
+    ),
+    Setting(
+        "SYNCMETA_ACTIVITY_SOURCE_WORKERS", "Activity source workers", "concurrency",
+        "Services fetched in parallel for watch history and Continue Watching.",
+        default="2", minimum=1, maximum=3,
+    ),
+    Setting(
+        "SYNCMETA_PREWARM_WORKERS", "Prewarm workers", "concurrency",
+        "Parallel background anime mapping cache warmups.",
+        default="2", minimum=1, maximum=4,
+    ),
+    Setting(
+        "SYNCMETA_MAPPING_WRITE_WORKERS", "Mapping write workers", "concurrency",
+        "Parallel writes for mapping cache updates.",
+        default="1", minimum=1, maximum=4,
+    ),
+    Setting(
+        "SYNCMETA_GUNICORN_THREADS", "Web request threads", "concurrency",
+        "Requests Gunicorn can serve at once while syncs wait on provider APIs. "
+        "The recommended default is 8; changes take effect after a container restart.",
+        default="8", minimum=2, maximum=32,
+    ),
+    Setting(
+        "SYNCMETA_GUNICORN_TIMEOUT", "Web request timeout", "concurrency",
+        "Maximum seconds for a request before Gunicorn restarts its worker. "
+        "Keep this high because sync and provider operations can take time.",
+        default="120", minimum=30, maximum=600,
     ),
 
     Setting(
@@ -218,6 +275,10 @@ LOCKED_KEYS: tuple[tuple[str, str], ...] = (
     ("SYNCMETA_MASTER_KEY_FILE", "Points at the encryption key file."),
     ("SYNCMETA_SESSION_SECRET", "Signs session cookies; changing it signs everyone out."),
     ("PROFILE_STORE_FILE", "Which file is the database."),
+    ("SYNCMETA_GUNICORN_WORKERS", "Must stay at 1 because the scheduler and sync runner are process-local."),
+    ("SYNCMETA_CPU_LIMIT", "Docker applies CPU limits when the container is created; change it in .env and recreate the container."),
+    ("SYNCMETA_MEMORY_LIMIT", "Docker applies memory limits when the container is created; change it in .env and recreate the container."),
+    ("SYNCMETA_MEMORY_RESERVATION", "Docker applies memory reservations when the container is created; change it in .env and recreate the container."),
 )
 
 DEFAULT_SETTINGS_FILENAME = "settings.json"
@@ -229,18 +290,6 @@ _READ_ELSEWHERE = frozenset({
     "SYNCMETA_GUNICORN_WORKERS",
     "SYNCMETA_GUNICORN_THREADS",
     "SYNCMETA_GUNICORN_TIMEOUT",
-    "SYNCMETA_CPU_LIMIT",
-    "SYNCMETA_MEMORY_LIMIT",
-    "SYNCMETA_MEMORY_RESERVATION",
-    "SYNCMETA_LIST_SYNC_JITTER_SECONDS",
-    "SYNCMETA_HISTORY_SYNC_JITTER_SECONDS",
-    "SYNCMETA_RESUME_SYNC_JITTER_SECONDS",
-    "SYNCMETA_PAIR_SYNC_JITTER_SECONDS",
-    "SYNCMETA_ACCESS_MAX_ATTEMPTS",
-    "SYNCMETA_ACCESS_WINDOW_SECONDS",
-    "SYNCMETA_MAPPING_WRITE_WORKERS",
-    "SYNCMETA_ACTIVITY_SOURCE_WORKERS",
-    "SYNCMETA_PREWARM_WORKERS",
     "ANILIST_ROOT_CACHE_FILE",
 })
 

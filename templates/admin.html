@@ -17,8 +17,8 @@
           node.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
         });
       }
-      window.setSyncMetaTheme = function (theme) {
-        const selected = theme === 'counterlock' ? 'counterlock' : 'syncmeta';
+      window.setSyncMetaTheme = function () {
+        const selected = 'syncmeta';
         document.documentElement.dataset.theme = selected;
         try { localStorage.setItem(styleKey, selected); } catch (_) {}
         syncControls();
@@ -31,9 +31,8 @@
       };
       let style = 'syncmeta', mode = 'dark';
       try {
-        style = localStorage.getItem(styleKey) ||
-          (localStorage.getItem('syncmeta_theme') === 'counterlock' ? 'counterlock' : 'syncmeta');
-        mode = localStorage.getItem(modeKey) || (style === 'counterlock' ? 'light' : 'dark');
+        style = 'syncmeta';
+        mode = localStorage.getItem(modeKey) || 'dark';
       } catch (_) {}
       document.documentElement.dataset.theme = style;
       document.documentElement.dataset.mode = mode;
@@ -44,7 +43,7 @@
     :root{
       --black:#000;--z950:#0a0a0b;--z900:#18181b;--z800:#27272a;--z700:#3f3f46;
       --z600:#52525b;--z500:#71717a;--z400:#a1a1aa;--z300:#d4d4d8;--z100:#f4f4f5;
-      --white:#fff;--accent:#7c6df7;--accent2:#6c5ce7;
+      --white:#fff;--accent:#e4e4e7;--accent2:#fff;
       --green:#34d399;--red:#f87171;--orange:#fbbf24;--blue:#60a5fa;
     }
     *{margin:0;padding:0;box-sizing:border-box}
@@ -54,7 +53,7 @@
     nav{position:sticky;top:0;z-index:50;background:rgba(0,0,0,.88);backdrop-filter:blur(24px);border-bottom:1px solid rgba(255,255,255,.07);padding:0 24px}
     .nav-inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:52px}
     .nav-brand{font-size:15px;font-weight:700;color:var(--z100);letter-spacing:-.3px;display:flex;align-items:center;gap:8px;text-decoration:none}
-    .nav-badge{font-size:10px;font-weight:700;background:var(--accent);color:var(--white);padding:2px 8px;border-radius:4px;letter-spacing:.6px;text-transform:uppercase}
+    .nav-badge{font-size:10px;font-weight:700;background:var(--z800);color:var(--z100);padding:2px 8px;border-radius:4px;letter-spacing:.6px;text-transform:uppercase}
     .nav-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
     /* Four controls do not fit a phone. Let the bar grow a row rather than push
        Logout off the right edge and give the whole page a scrollbar. */
@@ -71,7 +70,7 @@
     .btn-ghost:hover{background:rgba(255,255,255,.13)}
     .btn-danger{background:rgba(248,113,113,.13);color:var(--red)}
     .btn-danger:hover{background:rgba(248,113,113,.22)}
-    .btn-primary{background:var(--accent);color:var(--white);width:100%;margin-top:14px;padding:11px}
+    .btn-primary{background:var(--z100);color:var(--black);width:100%;margin-top:14px;padding:11px}
     .btn-primary:hover{opacity:.85}
 
     /* ── LOGIN ── */
@@ -82,7 +81,7 @@
     .login-error{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);color:var(--red);font-size:13px;padding:10px 14px;border-radius:8px;margin-bottom:16px}
     label{display:block;font-size:11px;font-weight:600;color:var(--z400);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
     input[type=password]{width:100%;background:var(--z900);border:1px solid var(--z800);border-radius:8px;padding:10px 14px;font-size:14px;color:var(--z100);outline:none;transition:border-color .15s}
-    input[type=password]:focus{border-color:var(--accent)}
+    input[type=password]:focus{border-color:var(--z300)}
 
     /* ── LAYOUT ── */
     .page{max-width:1280px;margin:0 auto;padding:28px 24px 60px}
@@ -118,7 +117,7 @@
     /* ── COUNTERS ── */
     .counters-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
     .counter-pill{background:var(--z900);border:1px solid var(--z800);border-radius:8px;padding:10px 12px}
-    .counter-source{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+    .counter-source{font-size:10px;font-weight:700;color:var(--z300);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
     .counter-nums{display:flex;align-items:baseline;gap:6px}
     .counter-total{font-size:20px;font-weight:800;color:var(--white)}
     .counter-errors{font-size:11px;color:var(--red)}
@@ -139,7 +138,7 @@
     .badge-red{background:rgba(248,113,113,.12);color:var(--red)}
     .badge-orange{background:rgba(251,191,36,.12);color:var(--orange)}
     .badge-blue{background:rgba(96,165,250,.12);color:var(--blue)}
-    .badge-purple{background:rgba(124,109,247,.15);color:var(--accent)}
+    .badge-purple{background:rgba(255,255,255,.1);color:var(--z300)}
 
     /* ── PROFILES TABLE ── */
     .table-wrap{overflow-x:auto;max-height:520px;overflow-y:auto}
@@ -150,7 +149,7 @@
     tr:hover td{background:rgba(255,255,255,.02)}
     .td-mono{font-family:ui-monospace,monospace;color:var(--z400)}
     .td-err{color:var(--red);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .src-pill{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(124,109,247,.15);color:var(--accent);margin:1px 1px}
+    .src-pill{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.1);color:var(--z300);margin:1px 1px}
     .num-cell{text-align:right;color:var(--z300);font-weight:600}
     .num-zero{color:var(--z700)}
 
@@ -158,7 +157,7 @@
     .log-wrap{overflow-x:auto;max-height:460px;overflow-y:auto}
     .tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;letter-spacing:.3px}
     .tag-get{background:rgba(52,211,153,.1);color:var(--green)}
-    .tag-post{background:rgba(124,109,247,.15);color:var(--accent)}
+    .tag-post{background:rgba(255,255,255,.1);color:var(--z300)}
     .tag-patch,.tag-put{background:rgba(251,191,36,.1);color:var(--orange)}
     .tag-delete{background:rgba(248,113,113,.1);color:var(--red)}
     .status-ok{color:var(--green)} .status-err{color:var(--red)} .status-warn{color:var(--orange)}
@@ -208,21 +207,8 @@
     .danger-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
     .danger-status{font-size:12px;color:var(--z500)}
 
-    html[data-theme="syncmeta"][data-mode="light"]{color-scheme:light;--black:#f4f4f5;--z950:#fff;--z900:#e4e4e7;--z800:#d4d4d8;--z700:#a1a1aa;--z600:#71717a;--z500:#52525b;--z400:#3f3f46;--z300:#27272a;--z100:#18181b;--white:#18181b;--accent:#6c5ce7;--accent2:#5b4bd6;--green:#16835f;--red:#c73535;--orange:#9a6700;--blue:#2563a8}
+    html[data-theme="syncmeta"][data-mode="light"]{color-scheme:light;--black:#f4f4f5;--z950:#fff;--z900:#e4e4e7;--z800:#d4d4d8;--z700:#a1a1aa;--z600:#71717a;--z500:#52525b;--z400:#3f3f46;--z300:#27272a;--z100:#18181b;--white:#18181b;--accent:#27272a;--accent2:#18181b;--green:#16835f;--red:#c73535;--orange:#9a6700;--blue:#2563a8}
     html[data-theme="syncmeta"][data-mode="light"] nav{background:rgba(244,244,245,.94);border-bottom-color:#d4d4d8}
-    html[data-theme="counterlock"][data-mode="light"]{color-scheme:light;--black:#eee9dc;--z950:#f6f2e8;--z900:#e7e1d4;--z800:#c8c0b3;--z700:#9d968b;--z600:#777168;--z500:#625e57;--z400:#4e4b45;--z300:#292824;--z100:#191917;--white:#191917;--accent:#d33f35;--accent2:#191917;--green:#328044;--red:#c72f27;--orange:#9a7600;--blue:#2770cb;--acid:#d9ff43}
-    html[data-theme="counterlock"][data-mode="dark"]{color-scheme:dark;--black:#11110f;--z950:#191917;--z900:#242420;--z800:#3c3b35;--z700:#5c5950;--z600:#777269;--z500:#999389;--z400:#bbb4a8;--z300:#ded7ca;--z100:#f4efe4;--white:#f4efe4;--accent:#ff6257;--accent2:#d9ff43;--green:#63b96f;--red:#ff6257;--orange:#df9a35;--blue:#78aef2;--acid:#d9ff43}
-    html[data-theme="counterlock"] body{background-color:var(--black);background-image:linear-gradient(90deg,transparent 49.8%,rgba(25,25,23,.035) 50%,transparent 50.2%);font-family:Arial,Helvetica,sans-serif}
-    html[data-theme="counterlock"][data-mode="light"] nav{background:rgba(238,233,220,.94);border-bottom:2px solid #191917}
-    html[data-theme="counterlock"][data-mode="dark"] nav{background:rgba(17,17,15,.94);border-bottom:2px solid #d9ff43}
-    html[data-theme="counterlock"] .section,html[data-theme="counterlock"] .login-card,html[data-theme="counterlock"] .btn,html[data-theme="counterlock"] input,html[data-theme="counterlock"] select,html[data-theme="counterlock"] .badge,html[data-theme="counterlock"] .counter-pill{border-radius:0}
-    html[data-theme="counterlock"][data-mode="light"] .section{border:1px solid #191917;box-shadow:4px 4px 0 rgba(25,25,23,.2)}
-    html[data-theme="counterlock"][data-mode="dark"] .section{border:1px solid #777269;box-shadow:4px 4px 0 #000}
-    html[data-theme="counterlock"] .section-title,html[data-theme="counterlock"] .set-group-title{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase}
-    html[data-theme="counterlock"] .btn-primary{background:var(--acid);color:#191917;border:1px solid #191917;box-shadow:3px 3px 0 #191917}
-    html[data-theme="counterlock"][data-mode="light"] .btn-ghost{background:#f6f2e8;border:1px solid #191917;color:#191917}
-    html[data-theme="counterlock"][data-mode="dark"] .btn-ghost{background:#242420;border:1px solid #777269;color:#f4efe4}
-    html[data-theme="counterlock"] .btn-danger{background:#ff493d;color:#191917;border:1px solid #191917}
   </style>
 </head>
 <body>
@@ -233,14 +219,10 @@
       SyncMeta <span class="nav-badge">Admin</span>
     </a>
     <div class="nav-right">
-      <label for="admin-theme-select" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Theme</label>
-      <select class="theme-select" id="admin-theme-select" data-theme-select onchange="setSyncMetaTheme(this.value)" aria-label="Theme">
-        <option value="syncmeta">SyncMeta</option>
-        <option value="counterlock">Counterlock</option>
-      </select>
+      <span class="nav-badge" aria-label="Monochrome SyncMeta style">Black &amp; white</span>
       <button class="btn btn-ghost mode-button" type="button" data-mode-toggle onclick="toggleSyncMetaMode()" aria-label="Toggle light or dark mode">☾ Dark</button>
       {% if view == "dashboard" %}
-      <span class="auto-badge"><span class="dot"></span> Auto-refresh 30s</span>
+      <span class="auto-badge"><span class="dot"></span> Auto-refresh 60s</span>
       <button class="btn btn-ghost" onclick="location.reload()">Refresh</button>
       <form method="POST" action="/admin/logout" style="margin:0">
         <button class="btn btn-danger" type="submit">Logout</button>
@@ -679,7 +661,7 @@
   // The page reloads itself to refresh the stats. It must not do that while
   // someone is part-way through the settings form — a reload would silently
   // discard everything typed, including a password.
-  setInterval(() => { if (!settingsDirty()) location.reload(); }, 30000);
+  setInterval(() => { if (!document.hidden && !settingsDirty()) location.reload(); }, 60000);
 
   // ── Settings ─────────────────────────────────────────────────────────────
   function settingInputs() {
