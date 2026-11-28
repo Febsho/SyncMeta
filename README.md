@@ -4,12 +4,12 @@
 
 **Self-hosted synchronization for your watch data.**
 
-Keep watchlists, collections, custom lists, watch history and playback progress synchronized across your media services.
+Keep account statuses, custom lists and watch history synchronized directly between your media services.
 
 [![Docker](https://github.com/Febsho/SyncMeta/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/Febsho/SyncMeta/actions/workflows/docker-publish.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-SIMKL · Trakt · AniList · MDBList · PublicMetaDB · Local Library
+SIMKL · Trakt · AniList · MDBList · PublicMetaDB
 
 </div>
 
@@ -28,11 +28,9 @@ It supports:
 * Custom lists
 * Watch history
 * Episode progress
-* Resume progress
 * Anime mapping
 * One-way and two-way synchronization
 * Automatic scheduled synchronization
-* Local provider-neutral Library
 * Dry-run previews and deletion protection
 
 SyncMeta runs entirely on your own server using Docker.
@@ -48,7 +46,6 @@ SyncMeta runs entirely on your own server using Docker.
 | **AniList**          |   ✓  |   ✓   |
 | **MDBList**          |   ✓  |   ✓   |
 | **PublicMetaDB**     |   ✓  |   ✓   |
-| **SyncMeta Library** |   ✓  |   ✓   |
 
 ### SIMKL
 
@@ -59,7 +56,6 @@ Supports:
 * Shows
 * Anime
 * Watch history
-* Resume progress
 * Watchlist
 * Collection
 
@@ -82,7 +78,6 @@ Supports:
 * Watchlist
 * Collection
 * History
-* Resume progress
 * Personal lists
 * Liked lists
 
@@ -118,27 +113,8 @@ Supports:
 * Collection
 * Custom lists
 * History
-* Resume progress
 
 PublicMetaDB is treated like any other provider. It does not have to be the central synchronization service.
-
-### Local Library
-
-SyncMeta includes its own local media Library.
-
-It can be used as both a source and a destination:
-
-```text
-SIMKL ───────┐
-Trakt ───────┤
-AniList ─────┼──→ SyncMeta Library
-MDBList ─────┤
-PublicMetaDB ┘
-```
-
-Other routes can then read from the Library without repeatedly querying remote providers.
-
----
 
 # Quick Start
 
@@ -203,14 +179,15 @@ Settings → Connections
 
 Connect the services you want to use.
 
-The local SyncMeta Library is always available.
+SyncMeta itself is not a sync source or destination.
 
 ### 3. Create a sync route
 
 Open:
 
 ```text
-Settings → Sync Routes
+Sync → Create route (account data)
+Lists → Add list sync (custom lists)
 ```
 
 Choose:
@@ -283,7 +260,7 @@ Each route has its own:
 
 Services communicate directly.
 
-SyncMeta does not force everything through PublicMetaDB or the local Library.
+SyncMeta connects services directly.
 
 ---
 
@@ -424,26 +401,7 @@ SyncMeta attempts to recognize the same playback event when it appears on multip
 
 This prevents a single watch from becoming multiple plays when it travels through several providers.
 
-A genuine rewatch remains a separate play.
-
----
-
-# Resume Progress
-
-Resume positions can currently be read from compatible providers such as:
-
-```text
-SIMKL
-Trakt
-PublicMetaDB
-SyncMeta Library
-```
-
-Routes only expose combinations supported by both the source and destination.
-
-SyncMeta also avoids moving playback progress backwards.
-
-Very small progress values are treated as accidental opens while nearly completed titles are treated as completed instead of resumable.
+A genuine rewatch remains a separate play when enabled for its destination in Connections.
 
 ---
 
@@ -476,50 +434,6 @@ into the same underlying series.
 Low-confidence matches are not guessed automatically.
 
 They are shown as unresolved so they can be mapped manually.
-
----
-
-# SyncMeta Library
-
-The built-in Library provides a provider-neutral representation of your media data.
-
-It supports:
-
-* Movies
-* Shows
-* Anime
-* Anime movies
-* Watchlist
-* Collection
-* History
-* Resume progress
-* Watched episodes
-* Seasons
-* Search
-* Filtering
-* Sorting
-* Pagination
-
-Series are stored as a single title with seasons underneath it.
-
-This helps normalize differences such as:
-
-```text
-SIMKL season entries
-AniList cours
-Trakt series/seasons
-```
-
-into one consistent structure.
-
-A TMDB API key can additionally provide richer metadata such as:
-
-* Titles
-* Posters
-* Season information
-* Episode names
-
-The Library still works without TMDB enrichment.
 
 ---
 
@@ -586,7 +500,6 @@ Every SyncMeta profile has its own:
 * Connected accounts
 * Credentials
 * Routes
-* Library
 * History
 * Schedules
 * Settings
@@ -687,7 +600,6 @@ Important persistent data includes:
 ```text
 profiles
 credentials
-local library
 sync baselines
 settings
 anime caches
@@ -832,17 +744,7 @@ Verify that:
 
 * The provider is connected
 * The credential can access private lists
-* The Library/provider view has been refreshed
-
-### Local Library is empty
-
-Create a route where:
-
-```text
-Destination → Library
-```
-
-and run it once.
+* The Lists page has been refreshed
 
 ### High CPU usage
 
@@ -876,9 +778,9 @@ SIMKL → Trakt
 
 Trakt → MDBList
 
-AniList → Library
+AniList → PublicMetaDB
 
-Library → PublicMetaDB
+SIMKL custom list ↔ Trakt personal list
 ```
 
 are all valid setups.
@@ -910,3 +812,66 @@ SyncMeta is released under the [MIT License](LICENSE).
 [Source](https://github.com/Febsho/SyncMeta) · [Issues](https://github.com/Febsho/SyncMeta/issues)
 
 </div>
+
+### Rewatch preferences and provider capabilities
+
+In **Settings → Connections → Rewatch preferences**, opt in separately for each
+supported destination, then choose **Save connections**. Preferences belong to
+the profile and apply to both directions of history routes. They default to off:
+SyncMeta still imports one viewing of a previously unseen episode/movie, but does
+not append further plays. Switching off preserves existing rewatches.
+
+Provider API review: November 28, 2026. These are the capabilities used by SyncMeta;
+provider-specific limits still apply.
+
+| Service | Lists and watched data | Repeat viewing behavior |
+| --- | --- | --- |
+| Trakt | Native watchlist, collection, personal lists, dated history, playback progress | Individual plays with stable history IDs. SyncMeta deduplicates before writing because Trakt does not. Watched snapshots are paginated; shows request `extended=progress`. |
+| PublicMetaDB | Lists, native watchlist, watched entries, resume progress, dropped shows | Individual dated plays; repeat import is opt-in. |
+| MDBList | Lists, watchlist, collection, watched history, playback/scrobble | `GET /sync/watched?plays=all` returns stable play IDs. Episodes retain the parent show's TMDB ID. MDBList merges plays less than 12 hours apart. |
+| AniList | Anime media-list statuses, progress, completed dates and `repeat` counter | No dated per-episode play log. An enabled preference can raise the absolute repeat counter of an existing entry only when every episode has another complete, distinct viewing in the source history. Partial or derived history cannot raise it. Counts never decrease; repeat dates are not invented or exported. |
+| SIMKL | Status lists, watched state, episode dates and PRO/VIP Custom Lists | AUTH V2 permits reading and writing owned regular Custom Lists. Auto lists are read-only. Watched state is not treated as a per-play history log. |
+| TMDB | Metadata, external IDs and posters | Legacy metadata enrichment only; not a sync endpoint. |
+
+
+A failed history plan or unreadable import ledger stops history writes. Import
+ledgers also cover older plays omitted by a destination's live history window.
+Canonical anime episode coordinates are marked before forwarding them, preventing
+season/cour offsets from being applied a second time.
+
+API references: [Trakt sync](https://trakt.docs.apiary.io/reference/sync),
+[Trakt watched pagination](https://github.com/trakt/trakt-api/discussions/775),
+[PublicMetaDB](https://publicmetadb.com/api-docs),
+[MDBList API and OpenAPI schema](https://api.mdblist.com/docs),
+[AniList mutations](https://docs.anilist.co/guide/graphql/mutations)
+(and the live `SaveMediaListEntry.repeat` GraphQL schema, 0–1000),
+[SIMKL](https://simkl.docs.apiary.io/),
+[TMDB](https://developer.themoviedb.org/reference/intro/getting-started).
+
+Service icons are bundled in `static/services` so viewing Connections does not
+contact those services. Trakt, AniList, MDBList, PublicMetaDB and TMDB icons come
+from their public site favicons; the SIMKL mark comes from
+[Simple Icons](https://simpleicons.org/). All marks belong to their respective owners.
+
+### Service-to-service workspace
+
+The interface uses a monochrome theme. **Sync** handles account watchlists, watched
+history, completed/collection state and dropped shows, with capability-aware
+selection and a route preview. **Lists** handles named custom lists separately,
+with list search, explicit destinations, inline list creation, additive/managed/one-off
+behavior and two-way membership where both lists are writable and static. Saving
+account routes preserves list routes.
+
+SyncMeta is no longer a Library source or destination. Existing Library route
+definitions are disabled and are not executed; stored legacy data is retained.
+
+SIMKL Custom Lists require AUTH V2, `media:write` for writes, and PRO/VIP. Lists
+have a fixed Movies, TV or Anime type, chosen explicitly when creating them. Only
+owned non-auto lists are offered as writable destinations; collaborator writes are
+not assumed. Custom-list writes are serialized and paced at one per second.
+Background SIMKL list routes run at most daily, following the provider's
+[Custom Lists guide](https://api.simkl.org/guides/custom-lists).
+
+Two-way list routes read and write the explicitly selected list on **both** ends;
+they do not write back into a service's native watchlist. MDBList account routes
+read native account data without mixing in curated list selections.

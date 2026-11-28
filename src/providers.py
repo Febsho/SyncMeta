@@ -734,6 +734,7 @@ def enrich_identity(item: dict, anime_seasons_lookup=None, infer_anime_from_tvdb
             enriched["season"] = int(mapped_season)
             if mapped_episode is not None and int(mapped_episode) > 0:
                 enriched["episode"] = int(mapped_episode)
+                enriched["_syncmeta_tmdb_coordinates"] = True
     except (TypeError, ValueError):
         logger.debug("Ignoring invalid mapped anime coordinates for %r", item.get("title"))
     enriched["ids"] = enriched_ids
@@ -767,6 +768,7 @@ class ProviderAdapter:
     #: again, and writes it again, forever.  So a rewatch is only carried to a
     #: target that can actually hold it.
     records_plays: bool = False
+    sync_rewatches: bool = True
 
     #: Whether this provider has named lists worth offering per pair. False for
     #: providers whose categories are single fixed lists (SIMKL/AniList statuses).
@@ -902,6 +904,9 @@ class ProviderAdapter:
         return {
             "key": self.key,
             "label": self.label,
+            "supports_rewatches": self.records_plays or self.key == "anilist",
+            "rewatch_mode": "count" if self.key == "anilist" else "plays" if self.records_plays else "none",
+            "sync_rewatches": (self.records_plays or self.key == "anilist") and self.sync_rewatches,
             "reads": list(self.readable_categories()),
             "writes": list(self.writable_categories()),
             "write_blocked_reason": "" if self.can_write() else self.write_blocked_reason(),
@@ -1206,7 +1211,9 @@ class SimklAdapter(ProviderAdapter):
     reads = (CATEGORY_WATCHLIST, CATEGORY_HISTORY, CATEGORY_COLLECTION, CATEGORY_RESUME, CATEGORY_DROPPED)
     writes = (CATEGORY_WATCHLIST, CATEGORY_HISTORY, CATEGORY_COLLECTION, CATEGORY_RESUME)
     supports_list_selection = True
-    supports_target_lists = False
+    supports_target_lists = True
+    supports_visibility = True
+    target_list_categories = (CATEGORY_WATCHLIST, CATEGORY_COLLECTION)
 
     def __init__(self, client, media_types: list[str] | None = None):
         self._client = client
@@ -1249,7 +1256,7 @@ class SimklAdapter(ProviderAdapter):
                     "category": category,
                     "kind": "status",
                 })
-        # Custom Lists are a read-only v2 beta capability.  Do not let an
+        # Custom Lists require AUTH V2 and PRO/VIP access.  Do not let an
         # unavailable/premium-only index hide SIMKL's established status chips.
         if self._custom_lists_cache is None:
             try:
@@ -1275,9 +1282,35 @@ class SimklAdapter(ProviderAdapter):
                 "category": CATEGORY_WATCHLIST,
                 "kind": "list",
                 "group": "custom",
-                "read_only": True,
+                "read_only": not self._custom_list_writable(entry),
+                "static": str(entry.get("type") or "regular") != "auto",
+                "media_type": entry.get("media_type"),
             })
         return out
+
+    def _custom_list_writable(self, entry: dict) -> bool:
+        config = getattr(self._client, "_config", None)
+        return bool(config and config.auth_version == "v2" and config.access_token
+                    and entry.get("role") == "owner"
+                    and str(entry.get("type") or "regular") != "auto")
+
+    def target_lists(self) -> list[dict]:
+        self.list_sources()
+        return [{"key": f"list:{entry['id']}", "label": str(entry.get("name") or entry['id']),
+                 "media_type": entry.get("media_type")}
+                for entry in self._custom_lists_cache or []
+                if entry.get("id") and self._custom_list_writable(entry)]
+
+    def create_target_list(self, name: str, visibility: str = VISIBILITY_PRIVATE, *, media_type: str = "movies") -> dict:
+        created = self._client.create_custom_list(name, media_type, visibility)
+        self._custom_lists_cache = None
+        return {"key": f"list:{created['id']}", "label": created.get("name") or name,
+                "media_type": created.get("media_type") or media_type}
+
+    def fetch_target(self, category: str, target_list: str = "") -> list[dict]:
+        if target_list.startswith("list:"):
+            return self._client.get_custom_list_items(target_list.split(":", 1)[1])
+        return super().fetch_target(category, target_list)
 
     def _fetch_status(self, status: str) -> list[dict]:
         out: list[dict] = []
@@ -1304,7 +1337,10 @@ class SimklAdapter(ProviderAdapter):
             return list(self._client.get_playback_progress() or [])
 
         selected_statuses = self._selected_statuses(category, source_lists)
-        selected_custom = self._selected_custom_list_ids(category, source_lists)
+        selected_custom = self._selected_custom_list_ids(category, [
+            ("custom:" + str(key).split(":", 1)[1]) if str(key).startswith("list:") else key
+            for key in (source_lists or [])
+        ])
         if selected_statuses or selected_custom:
             items: list[dict] = []
             seen: set[str] = set()
@@ -1380,6 +1416,8 @@ class SimklAdapter(ProviderAdapter):
         self, category: str, items: list[dict], target_list: str = "",
         visibility: str = VISIBILITY_PRIVATE,
     ) -> dict:
+        if target_list.startswith("list:"):
+            return self._client.change_custom_list_items(target_list.split(":", 1)[1], items, "add")
         if category == CATEGORY_HISTORY:
             return self._client.add_to_history(items)
         if category == CATEGORY_RESUME:
@@ -1389,6 +1427,8 @@ class SimklAdapter(ProviderAdapter):
         return self._unsupported(category, "write")
 
     def remove(self, category: str, items: list[dict], target_list: str = "") -> dict:
+        if target_list.startswith("list:"):
+            return self._client.change_custom_list_items(target_list.split(":", 1)[1], items, "remove")
         if category == CATEGORY_HISTORY:
             return self._client.remove_from_history(items)
         if category in (CATEGORY_WATCHLIST, CATEGORY_COLLECTION):
@@ -2126,6 +2166,8 @@ class MdbListAdapter(ProviderAdapter):
 
     key = "mdblist"
     label = "MDBList"
+    # GET /sync/watched?plays=all exposes stable per-play identifiers.
+    records_plays = True
     # MDBList's sync API has watchlist, collection, and watched-history
     # endpoints. It has no dropped-status endpoint; advertising one lets routes
     # be saved that can only fail at runtime.
@@ -2182,6 +2224,8 @@ class MdbListAdapter(ProviderAdapter):
                 "label": str(entry.get("name") or f"List {entry.get('id')}"),
                 "category": CATEGORY_WATCHLIST,
                 "kind": "list",
+                "static": str(entry.get("type") or "").lower() not in {"auto", "dynamic", "external"},
+                "media_type": {"movie": "movies", "show": "tv"}.get(entry.get("mediatype"), entry.get("mediatype")),
             }
             for entry in by_id.values()
             if entry.get("id")
@@ -2197,7 +2241,7 @@ class MdbListAdapter(ProviderAdapter):
             logger.warning("MDBList: could not enumerate writable account lists", exc_info=True)
         by_id = {
             str(entry.get("id")): entry
-            for entry in [*user_lists, *self._selected_lists]
+            for entry in user_lists
             if entry.get("id")
         }
         return [
@@ -2206,7 +2250,7 @@ class MdbListAdapter(ProviderAdapter):
                 "label": str(entry.get("name") or f"List {entry.get('id')}"),
             }
             for entry in by_id.values()
-            if entry.get("id")
+            if entry.get("id") and str(entry.get("type") or "").lower() not in {"auto", "dynamic", "external"}
         ]
 
     def create_target_list(self, name: str, visibility: str = VISIBILITY_PRIVATE) -> dict:
@@ -2304,13 +2348,13 @@ class MdbListAdapter(ProviderAdapter):
             native_planned = category == CATEGORY_WATCHLIST
             for row in self._client.get_sync_items(category) or []:
                 key = item_key(row)
-                if key not in seen:
+                if category == CATEGORY_HISTORY or key not in seen:
                     seen.add(key)
                     items.append({**row, PLANNED_FLAG: native_planned})
 
         # History is account-level only: a curated list carries no watch dates,
         # so folding one in would invent history that never happened.
-        if category != CATEGORY_HISTORY and (picked_lists or not selected):
+        if category != CATEGORY_HISTORY and picked_lists:
             # A curated list is a list. It answers both watchlist and collection
             # because it has no watched/unwatched semantics — which is exactly
             # why it cannot mean "plan to watch" either.
@@ -2469,7 +2513,6 @@ class LibraryAdapter(ProviderAdapter):
 #: reject every Library pair as an "unknown provider" while the pair editor
 #: happily offered Library at both ends.
 _ADAPTER_CLASSES = (
-    LibraryAdapter,
     TraktAdapter,
     SimklAdapter,
     AniListAdapter,

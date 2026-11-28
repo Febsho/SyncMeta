@@ -4,6 +4,7 @@ import json
 import logging
 import re
 import time
+import threading
 import webbrowser
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
@@ -29,6 +30,8 @@ RATE_LIMIT_WINDOW = 10.0
 # SIMKL recommends batching around 50 items per Sync write.  This also avoids
 # fighting its per-user, single-write lock with a burst of small requests.
 SIMKL_SYNC_BATCH_SIZE = 50
+_CUSTOM_LIST_WRITE_LOCK = threading.Lock()
+_CUSTOM_LIST_WRITE_LIMITER = RateLimiter(1, 1.0)
 
 # Status codes from SIMKL that map to our list names
 SIMKL_STATUS_WATCHING = "watching"
@@ -550,6 +553,57 @@ class SimklClient:
         return self.get_status(SIMKL_STATUS_PLAN_TO_WATCH, media_types)
 
     # ── Custom lists (read-only API beta) ──────────────────────────
+
+    def _require_custom_list_write(self) -> None:
+        if self._config.auth_version != "v2" or not self._config.access_token:
+            raise ValueError("SIMKL Custom Lists require AUTH V2 with media:write and PRO/VIP")
+
+    def create_custom_list(self, name: str, media_type: str, visibility: str = "private") -> dict:
+        self._require_custom_list_write()
+        if media_type not in {"movies", "tv", "anime"}:
+            raise ValueError("Choose Movies, TV, or Anime for the SIMKL list")
+        if not str(name).strip():
+            raise ValueError("A list name is required")
+        with _CUSTOM_LIST_WRITE_LOCK:
+            _CUSTOM_LIST_WRITE_LIMITER.wait(self._cancel_requested_callback)
+            result = self._post("/lists", {"name": str(name).strip(), "media_type": media_type,
+                                           "privacy": "public" if visibility == "public" else "private"})
+        if not isinstance(result, dict) or not result.get("id"):
+            raise RuntimeError("SIMKL did not confirm the created list")
+        return result
+
+    def change_custom_list_items(self, list_id: str, items: list[dict], action: str) -> dict:
+        self._require_custom_list_write()
+        if action not in {"add", "remove"} or not str(list_id).isdigit():
+            raise ValueError("Invalid SIMKL list action or id")
+        totals = {"added": 0, "deleted": 0, "not_found": 0}
+        suffix = "/remove" if action == "remove" else ""
+        with _CUSTOM_LIST_WRITE_LOCK:
+            for start in range(0, len(items), 100):
+                payload = {"movies": [], "shows": [], "anime": []}
+                for item in items[start:start + 100]:
+                    ids = self._write_ids(item)
+                    if not ids:
+                        totals["not_found"] += 1
+                        continue
+                    anime = (item.get("is_anime") or item.get("kind") in {"anime", "anime_movie"}
+                             or item.get("simkl_type") == "anime")
+                    key = "anime" if anime else "movies" if item.get("media_type") == "movie" else "shows"
+                    payload[key].append({"ids": ids})
+                if not any(payload.values()):
+                    continue
+                _CUSTOM_LIST_WRITE_LIMITER.wait(self._cancel_requested_callback)
+                response = self._post(f"/lists/{quote(str(list_id), safe='')}/items{suffix}", payload)
+                if not isinstance(response, dict) or response.get("error"):
+                    raise RuntimeError("SIMKL did not confirm the custom-list write")
+                if action == "add":
+                    totals["added"] += sum(int(response.get(key) or 0) for key in ("added", "updated", "existing"))
+                else:
+                    totals["deleted"] += int(response.get("deleted") or 0)
+                for key in ("not_found", "wrong_type"):
+                    value = response.get(key) or []
+                    totals["not_found"] += len(value) if isinstance(value, list) else int(value)
+        return totals
 
     def get_custom_lists(self) -> list[dict]:
         """Return every custom list available to the authenticated user.

@@ -793,7 +793,8 @@ class MdbListClient:
                     "ids": ids,
                     "status": None,
                     "added_at": row.get("listed_at") or row.get("collected_at"),
-                    "watched_at": row.get("last_watched_at") or row.get("watched_at"),
+                    "watched_at": row.get("watched_at") or row.get("last_watched_at"),
+                    "_syncmeta_event_id": f"mdblist:{row['play_id']}" if row.get("play_id") is not None else "",
                 }
                 # Watch history comes back as the same seasons/episodes tree it
                 # is written as. Flattening it to the series would make every
@@ -801,6 +802,27 @@ class MdbListClient:
                 # rewrite the whole show every time.
                 episodes = cls._flatten_watched_episodes(row, media, base)
                 out.extend(episodes if episodes else [base])
+        # Current watched API returns episodes separately, with the parent
+        # series nested inside `episode.show`. Episode ids are not series ids.
+        for row in payload.get("episodes") or []:
+            if not isinstance(row, dict):
+                continue
+            episode = row.get("episode") or {}
+            show = episode.get("show") or row.get("show") or {}
+            ids = show.get("ids") or {}
+            tmdb_id = ids.get("tmdb")
+            season, number = episode.get("season"), episode.get("number")
+            if not tmdb_id or season is None or number is None:
+                continue
+            out.append({
+                "title": show.get("title") or "Unknown", "year": show.get("year"),
+                "media_type": "tv", "tmdb_id": str(tmdb_id), "ids": ids,
+                "imdb_id": ids.get("imdb"), "tvdb_id": ids.get("tvdb"),
+                "season": int(season), "episode": int(number),
+                "_syncmeta_tmdb_coordinates": True,
+                "watched_at": row.get("watched_at") or row.get("last_watched_at"),
+                "_syncmeta_event_id": f"mdblist:{row['play_id']}" if row.get("play_id") is not None else "",
+            })
         return out
 
     @staticmethod
@@ -846,6 +868,8 @@ class MdbListClient:
         items: list[dict] = []
         while True:
             params = {"limit": limit}
+            if category == "history":
+                params["plays"] = "all"
             if cursor:
                 params["cursor"] = cursor
             else:
@@ -903,7 +927,7 @@ class MdbListClient:
             return sum(MdbListClient._count_bucket(inner) for inner in value.values())
         return 0
 
-    _WRITE_BUCKETS = ("added", "existing", "updated", "deleted", "removed", "not_found")
+    _WRITE_BUCKETS = ("added", "existing", "updated", "history_only", "skipped_no_date", "deleted", "removed", "not_found")
 
     @classmethod
     def _write_totals(cls, response: object, verb: str, sent: int) -> dict:
@@ -921,7 +945,7 @@ class MdbListClient:
         """
         payload = response if isinstance(response, dict) else {}
         totals = {
-            "added": sum(cls._count_bucket(payload.get(k)) for k in ("added", "existing", "updated")),
+            "added": sum(cls._count_bucket(payload.get(k)) for k in ("added", "existing", "updated", "history_only", "skipped_no_date")),
             "deleted": sum(cls._count_bucket(payload.get(k)) for k in ("deleted", "removed")),
             "not_found": cls._count_bucket(payload.get("not_found")),
         }

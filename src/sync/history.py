@@ -55,6 +55,7 @@ REASON_REWATCH = "Watched again since the last sync"
 REASON_ALREADY_SYNCED = "This route already carried this play across"
 REASON_SAME_EVENT = "The destination already has this play"
 REASON_PRESENCE_ONLY = "Source reports watched state, not plays; nothing new to add"
+REASON_REWATCH_DISABLED = "Rewatch synchronization is disabled for the destination"
 REASON_STATE_TARGET = "The destination records watched state, not individual plays"
 REASON_ECHO = "This came back from a previous write by this route"
 REASON_NO_EPISODE = "Names a show but no episode"
@@ -152,26 +153,30 @@ def _one_to_one_matches(
     sources: dict[str, list[tuple[int, int]]] = {}
     targets: dict[str, list[tuple[int, int]]] = {}
     destination_events: dict[str, set[str]] = {}
+    destination_stamps: dict[str, list] = {}
+    event_slots: dict[tuple[str, str], list[int]] = {}
+    used_targets: set[int] = set()
 
     for target_index, row in enumerate(destination_rows or []):
         key = item_key(row)
+        destination_stamps.setdefault(key, []).append(row.get("watched_at"))
         found = event_id(row)
         if found:
             destination_events.setdefault(key, set()).add(found)
+            event_slots.setdefault((key, found), []).append(target_index)
         epoch = watched_at_epoch(row.get("watched_at"))
         if epoch is not None:
             targets.setdefault(key, []).append((target_index, epoch))
 
     # A destination may not round-trip timestamps or event ids. Use the route
-    # ledger only when the live destination exposes no timed plays for an
-    # episode, avoiding two slots for one event.
+    # ledger for imported plays missing from the live window. Near-equivalent
+    # live plays already occupy a slot and must not be counted twice.
     synthetic_slot = -1
     for key, state in baseline.items.items():
-        if targets.get(key):
-            continue
+        live = PlaySet(destination_stamps.get(key, ()))
         for stamp in state.plays:
             epoch = watched_at_epoch(stamp)
-            if epoch is not None:
+            if epoch is not None and not live.matches(stamp):
                 targets.setdefault(key, []).append((synthetic_slot, epoch))
                 synthetic_slot -= 1
 
@@ -185,6 +190,12 @@ def _one_to_one_matches(
             signature = (key, found)
             if found in known_events or signature in seen_source_events:
                 matched.add(source_index)
+                # A stable id consumes its live slot as well as satisfying the
+                # source row; that slot cannot also satisfy another rewatch.
+                slots = event_slots.get(signature, [])
+                available = [slot for slot in slots if slot not in used_targets]
+                if available:
+                    used_targets.add(available[0])
                 continue
             seen_source_events.add(signature)
         epoch = watched_at_epoch(row.get("watched_at"))
@@ -203,33 +214,22 @@ def _one_to_one_matches(
         seen_source_times.add(time_signature)
         sources.setdefault(key, []).append((source_index, epoch))
 
-    def unique_nearest(epoch: int, candidates: list[tuple[int, int]]) -> int | None:
-        within = [
-            (abs(epoch - other_epoch), other_index)
-            for other_index, other_epoch in candidates
-            if abs(epoch - other_epoch) <= PLAY_MATCH_WINDOW_SECONDS
-        ]
-        if not within:
-            return None
-        best_distance = min(distance for distance, _ in within)
-        best = [index for distance, index in within if distance == best_distance]
-        return best[0] if len(best) == 1 else None
-
     for key, source_events in sources.items():
         target_events = targets.get(key, [])
-        if not target_events:
-            continue
-        source_choices = {
-            source_index: unique_nearest(source_epoch, target_events)
+        # Deterministic one-to-one matching also handles equal distances. The
+        # previous mutually-unique-nearest rule matched neither side of a tie,
+        # causing already-represented plays to be imported again.
+        candidates = sorted(
+            (abs(source_epoch - target_epoch), source_index, target_index)
             for source_index, source_epoch in source_events
-        }
-        target_choices = {
-            target_index: unique_nearest(target_epoch, source_events)
             for target_index, target_epoch in target_events
-        }
-        for source_index, target_index in source_choices.items():
-            if target_index is not None and target_choices.get(target_index) == source_index:
+            if target_index not in used_targets
+            and abs(source_epoch - target_epoch) <= PLAY_MATCH_WINDOW_SECONDS
+        )
+        for _distance, source_index, target_index in candidates:
+            if source_index not in matched and target_index not in used_targets:
                 matched.add(source_index)
+                used_targets.add(target_index)
     return matched
 
 
@@ -240,6 +240,7 @@ def plan_history(
     destination_rows: list[dict],
     baseline: RouteBaseline,
     target_records_plays: bool,
+    sync_rewatches: bool = True,
     policy: str = "",
     source_provider: str = "",
     destination_provider: str = "",
@@ -344,6 +345,10 @@ def plan_history(
         # to a destination that cannot hold one — otherwise two rows in the same
         # batch slip past a check that only looked at what was there before.
         known_episode = ledger.stamped or key in destination_plays
+        if known_episode and not sync_rewatches:
+            counts.duplicates += 1
+            skipped.append(_action("skip", row, key, reason=REASON_REWATCH_DISABLED))
+            continue
         if known_episode and not target_records_plays:
             # The destination reports watched state: it would hand back one row
             # however many plays it was sent, so the extra would look missing
@@ -384,6 +389,15 @@ def plan_history(
                 ACTION_REMOVE, sample, key, reason=REASON_EPISODE_GONE,
                 destructive=True, confidence=CONFIDENCE_LIKELY,
             ))
+
+    if destination_provider == "anilist" and sync_rewatches:
+        from ..anilist_progress import plan_repeat_counts
+        for row in plan_repeat_counts(source_rows, destination_rows):
+            additions.append(_action(
+                ACTION_ADD, row, f"anilist:repeat:{row['anilist_id']}",
+                reason="Complete viewing history supports a higher AniList repeat count",
+            ))
+            counts.rewatches += 1
 
     plan = SyncPlan(
         route_id=str(route_id), category=str(category),

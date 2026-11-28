@@ -661,6 +661,7 @@ class LibraryStore:
                 item["provider_segments"] = copy.deepcopy(record.get("provider_entries") or [])
         if episode is not None:
             item["episode"] = episode
+            item["_syncmeta_tmdb_coordinates"] = True
         return item
 
     def fetch(self, section: str) -> list[dict]:

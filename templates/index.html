@@ -18,11 +18,11 @@
     })();
   </script>
   <style>
-    :root{color-scheme:dark;--black:#000;--z950:#0a0a0b;--z900:#18181b;--z800:#27272a;--z700:#3f3f46;--z600:#52525b;--z500:#71717a;--z400:#a1a1aa;--z300:#d4d4d8;--z100:#f4f4f5;--white:#fff;--accent:#7c6df7;--accent2:#6c5ce7;--green:#34d399;--red:#f87171;--orange:#fbbf24;
+    :root{color-scheme:dark;--black:#000000;--z950:#0a0a0a;--z900:#181818;--z800:#272727;--z700:#404040;--z600:#535353;--z500:#727272;--z400:#a2a2a2;--z300:#d4d4d4;--z100:#f4f4f4;--white:#ffffff;--accent:#7a7a7a;--accent2:#696969;--green:#adadad;--red:#8e8e8e;--orange:#c1c1c1;
       /* Surface + hairline + monospace overline. Numbers are set at weight 500
          with negative tracking rather than 700 — heavy weights at this size
          read as chunky and fight the thin rules. */
-      --surface:#111113;--line:#2b2b2f;--label:#7f7f84;
+      --surface:#111111;--line:#2b2b2b;--label:#7f7f7f;
       --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
     /* Small uppercase monospace label that titles a value. */
     .overline{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--label);font-weight:400}
@@ -39,8 +39,8 @@
     .nav-external:hover{color:var(--white)}
     .page{max-width:1100px;margin:0 auto;padding:0 24px}
     .hero{display:flex;align-items:center;justify-content:center;text-align:center;min-height:calc(100vh - 56px);padding:60px 20px;position:relative;overflow:hidden}
-    .hero:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 600px 400px at 50% 40%,rgba(124,109,247,.06) 0%,transparent 70%),radial-gradient(ellipse 800px 300px at 30% 60%,rgba(124,109,247,.03) 0%,transparent 70%);pointer-events:none}
-    .hero-card{position:relative;background:rgba(10,10,11,.6);border:1px solid var(--z800);border-radius:16px;padding:56px 48px 48px;max-width:620px;width:100%;backdrop-filter:blur(20px)}
+    .hero:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 600px 400px at 50% 40%,rgba(122,122,122,.06) 0%,transparent 70%),radial-gradient(ellipse 800px 300px at 30% 60%,rgba(122,122,122,.03) 0%,transparent 70%);pointer-events:none}
+    .hero-card{position:relative;background:rgba(10,10,10,.6);border:1px solid var(--z800);border-radius:16px;padding:56px 48px 48px;max-width:620px;width:100%;backdrop-filter:blur(20px)}
     .hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--accent);margin-bottom:24px}
     .hero-badge svg{width:20px;height:20px}
     .hero h1{font-size:40px;font-weight:800;color:var(--white);line-height:1.15;letter-spacing:-1.5px;margin-bottom:16px}
@@ -48,7 +48,7 @@
     .hero-services{display:flex;gap:12px;justify-content:center;margin-bottom:36px;flex-wrap:wrap}
     .service-pill{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:8px;background:var(--z950);border:1px solid var(--z800);color:var(--z100);font-size:14px;font-weight:600}
     .service-pill svg{width:20px;height:20px}
-    .hero-cta{display:inline-flex;padding:12px 36px;border-radius:50px;background:linear-gradient(135deg,var(--accent2),#a78bfa);color:var(--white);font-size:15px;font-weight:600;border:none;cursor:pointer}
+    .hero-cta{display:inline-flex;padding:12px 36px;border-radius:50px;background:linear-gradient(135deg,var(--accent2),#999999);color:var(--white);font-size:15px;font-weight:600;border:none;cursor:pointer}
     .app-section{display:none;padding:32px 0 64px}.app-section.active{display:block}
     .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:24px}
     .card,.panel,.form-section{background:var(--surface);border:1px solid var(--line);border-radius:12px}
@@ -74,7 +74,7 @@
     .table-scroll table{min-width:900px}
     .table-pager{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:12px 18px 4px;color:var(--z500);font-size:12px;flex-wrap:wrap}
     .table-pager-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end}
-    table{width:100%;border-collapse:collapse;font-size:13px} th{text-align:left;padding:10px 18px;color:var(--z500);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--z900)} td{padding:11px 18px;border-bottom:1px solid rgba(39,39,46,.3);color:var(--z300)} tr:last-child td{border-bottom:none}
+    table{width:100%;border-collapse:collapse;font-size:13px} th{text-align:left;padding:10px 18px;color:var(--z500);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--z900)} td{padding:11px 18px;border-bottom:1px solid rgba(40,40,40,.3);color:var(--z300)} tr:last-child td{border-bottom:none}
     .num{text-align:right;font-variant-numeric:tabular-nums}.c-green{color:var(--green)}.c-orange{color:var(--orange)}.c-red{color:var(--red)}.c-dim{color:var(--z600)}.table-actions{text-align:right;white-space:nowrap;width:170px;min-width:170px}
     .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.form-section{padding:20px;align-self:start}.form-section.full{grid-column:1 / -1}.form-section h3{font-size:15px;font-weight:700;color:var(--z100);margin-bottom:4px;display:flex;align-items:center;gap:8px}.desc{font-size:12px;color:var(--z500);margin-bottom:16px}
     .settings-columns{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
@@ -98,12 +98,12 @@
     :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
     .btn:focus-visible,.catalog-row:focus-visible,.status-card:focus-visible,.status-list-btn:focus-visible,.settings-nav-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     .hint{font-size:11px;color:var(--z600);margin-top:4px}.hint a{color:var(--z400);text-decoration:none}.hint a:hover{color:var(--white)}
-    .guide-box{padding:16px 18px;border:1px solid var(--z800);border-radius:10px;background:linear-gradient(180deg,rgba(39,39,46,.38),rgba(10,10,11,.88));margin-bottom:16px}
+    .guide-box{padding:16px 18px;border:1px solid var(--z800);border-radius:10px;background:linear-gradient(180deg,rgba(40,40,40,.38),rgba(10,10,10,.88));margin-bottom:16px}
     .guide-title{font-size:13px;font-weight:800;color:var(--white);margin-bottom:8px}
     .guide-list{display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--z400);line-height:1.5}
     .guide-step{display:flex;gap:10px;align-items:flex-start}
     .guide-step-num{width:20px;height:20px;border-radius:999px;background:var(--z900);border:1px solid var(--z700);color:var(--white);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-    .provider-guide{margin-top:12px;padding:12px;border:1px solid var(--z800);border-radius:8px;background:rgba(10,10,11,.45)}
+    .provider-guide{margin-top:12px;padding:12px;border:1px solid var(--z800);border-radius:8px;background:rgba(10,10,10,.45)}
     .provider-guide-title{font-size:11px;text-transform:uppercase;letter-spacing:.45px;color:var(--z500);font-weight:700;margin-bottom:8px}
     .provider-guide-list{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--z400);line-height:1.5}
     .copy-row{display:flex;gap:8px;align-items:center}
@@ -111,37 +111,37 @@
     .mini-note{font-size:11px;color:var(--z500);margin-top:6px;line-height:1.45}
     .toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}.toggle-row:last-child{margin-bottom:0}.toggle-row>label:last-child{margin-bottom:0;text-transform:none;font-size:13px;color:var(--z300);font-weight:400}
     .toggle{position:relative;width:36px;height:20px;flex-shrink:0}.toggle input{opacity:0;width:0;height:0}.toggle .slider{position:absolute;inset:0;background:var(--z800);border:1px solid var(--z700);border-radius:10px;cursor:pointer}.toggle .slider:before{content:'';position:absolute;width:14px;height:14px;left:2px;top:2px;background:var(--z500);border-radius:50%;transition:all .2s}.toggle input:checked + .slider{background:var(--accent2);border-color:var(--accent)}.toggle input:checked + .slider:before{transform:translateX(16px);background:var(--white)}
-    .btn{padding:9px 18px;border-radius:6px;border:1px solid var(--z800);background:var(--z900);color:var(--z300);font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.btn:hover{border-color:var(--z600);color:var(--z100)}.btn:disabled{opacity:.4;cursor:not-allowed}.btn-primary{background:var(--accent2);border-color:var(--accent2);color:var(--white);font-weight:600}.btn-primary:hover{background:var(--accent)}.btn-danger{background:rgba(127,29,29,.9);border-color:rgba(248,113,113,.35);color:var(--white);font-weight:700}.btn-danger:hover{background:rgba(153,27,27,.95);border-color:rgba(248,113,113,.55);color:var(--white)}.btn-sm{padding:6px 12px;font-size:12px}.btn-ghost{background:transparent;border-color:transparent;color:var(--z400)}.btn-ghost:hover{color:var(--red)}
-    .dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot-ok{background:var(--green)}.dot-off{background:var(--z700)}.dot-warn{background:var(--orange)}.dot-err{background:var(--red);box-shadow:0 0 0 2px rgba(248,113,113,.25);animation:dot-pulse 2s infinite}@keyframes dot-pulse{0%,100%{box-shadow:0 0 0 2px rgba(248,113,113,.25)}50%{box-shadow:0 0 0 4px rgba(248,113,113,.1)}}
-    .conn-token-error{display:none;margin-top:8px;padding:8px 12px;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);border-radius:7px;font-size:12px;color:var(--red);gap:6px;align-items:flex-start}
+    .btn{padding:9px 18px;border-radius:6px;border:1px solid var(--z800);background:var(--z900);color:var(--z300);font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.btn:hover{border-color:var(--z600);color:var(--z100)}.btn:disabled{opacity:.4;cursor:not-allowed}.btn-primary{background:var(--accent2);border-color:var(--accent2);color:var(--white);font-weight:600}.btn-primary:hover{background:var(--accent)}.btn-danger{background:rgba(50,50,50,.9);border-color:rgba(142,142,142,.35);color:var(--white);font-weight:700}.btn-danger:hover{background:rgba(54,54,54,.95);border-color:rgba(142,142,142,.55);color:var(--white)}.btn-sm{padding:6px 12px;font-size:12px}.btn-ghost{background:transparent;border-color:transparent;color:var(--z400)}.btn-ghost:hover{color:var(--red)}
+    .dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot-ok{background:var(--green)}.dot-off{background:var(--z700)}.dot-warn{background:var(--orange)}.dot-err{background:var(--red);box-shadow:0 0 0 2px rgba(142,142,142,.25);animation:dot-pulse 2s infinite}@keyframes dot-pulse{0%,100%{box-shadow:0 0 0 2px rgba(142,142,142,.25)}50%{box-shadow:0 0 0 4px rgba(142,142,142,.1)}}
+    .conn-token-error{display:none;margin-top:8px;padding:8px 12px;background:rgba(142,142,142,.08);border:1px solid rgba(142,142,142,.25);border-radius:7px;font-size:12px;color:var(--red);gap:6px;align-items:flex-start}
     .conn-token-error.visible{display:flex}
     .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--z800);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
     .hosted-oauth-config .manual-oauth{display:none}
-    .empty{text-align:center;padding:40px 20px;color:var(--z600);font-size:13px}.history-item{padding:12px 18px;border-bottom:1px solid rgba(39,39,46,.3);font-size:13px;display:flex;justify-content:space-between;align-items:center}.history-item:last-child{border-bottom:none}.history-time{color:var(--z500);font-size:12px}.history-stats{display:flex;gap:14px;font-variant-numeric:tabular-nums}
-    .log-console{min-height:280px;max-height:62vh;overflow:auto;background:#000;border-top:1px solid var(--z900);padding:14px 16px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.55}
-    .log-row{display:grid;grid-template-columns:170px 58px 130px minmax(0,1fr);gap:10px;padding:3px 0;color:var(--z400);border-bottom:1px solid rgba(39,39,46,.18)}
-    .log-row:last-child{border-bottom:none}.log-time{color:var(--z600);font-variant-numeric:tabular-nums}.log-level{font-weight:800}.log-level.INFO{color:var(--green)}.log-level.WARNING{color:var(--orange)}.log-level.ERROR,.log-level.CRITICAL{color:var(--red)}.log-name{color:var(--z500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log-message{color:var(--z300);word-break:break-word}.log-toolbar{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}.log-live.active{border-color:rgba(52,211,153,.5);color:var(--green);background:rgba(20,83,45,.18)}
+    .empty{text-align:center;padding:40px 20px;color:var(--z600);font-size:13px}.history-item{padding:12px 18px;border-bottom:1px solid rgba(40,40,40,.3);font-size:13px;display:flex;justify-content:space-between;align-items:center}.history-item:last-child{border-bottom:none}.history-time{color:var(--z500);font-size:12px}.history-stats{display:flex;gap:14px;font-variant-numeric:tabular-nums}
+    .log-console{min-height:280px;max-height:62vh;overflow:auto;background:#000000;border-top:1px solid var(--z900);padding:14px 16px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.55}
+    .log-row{display:grid;grid-template-columns:170px 58px 130px minmax(0,1fr);gap:10px;padding:3px 0;color:var(--z400);border-bottom:1px solid rgba(40,40,40,.18)}
+    .log-row:last-child{border-bottom:none}.log-time{color:var(--z600);font-variant-numeric:tabular-nums}.log-level{font-weight:800}.log-level.INFO{color:var(--green)}.log-level.WARNING{color:var(--orange)}.log-level.ERROR,.log-level.CRITICAL{color:var(--red)}.log-name{color:var(--z500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log-message{color:var(--z300);word-break:break-word}.log-toolbar{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}.log-live.active{border-color:rgba(173,173,173,.5);color:var(--green);background:rgba(67,67,67,.18)}
     .activity-cards{margin-bottom:0}
-    .toast{position:fixed;bottom:24px;right:24px;padding:12px 16px;border-radius:8px;font-size:13px;background:rgba(10,10,11,.92);border:1px solid var(--z800);backdrop-filter:blur(16px);opacity:0;transform:translateY(10px);transition:all .3s;z-index:100;color:var(--z300);max-width:min(420px,calc(100vw - 48px));display:flex;flex-direction:column;gap:4px}.toast.show{opacity:1;transform:translateY(0)}.toast.error{border-color:rgba(248,113,113,.3);color:var(--red)}.toast.success{border-color:rgba(52,211,153,.3);color:var(--green)}
+    .toast{position:fixed;bottom:24px;right:24px;padding:12px 16px;border-radius:8px;font-size:13px;background:rgba(10,10,10,.92);border:1px solid var(--z800);backdrop-filter:blur(16px);opacity:0;transform:translateY(10px);transition:all .3s;z-index:100;color:var(--z300);max-width:min(420px,calc(100vw - 48px));display:flex;flex-direction:column;gap:4px}.toast.show{opacity:1;transform:translateY(0)}.toast.error{border-color:rgba(142,142,142,.3);color:var(--red)}.toast.success{border-color:rgba(173,173,173,.3);color:var(--green)}
     .toast-message{font-weight:500;word-break:break-word;line-height:1.35}
     .toast-hint{font-size:12px;color:var(--z500);font-weight:400;word-break:break-word;line-height:1.35}
-    .toast.error .toast-hint{color:rgba(248,113,113,.8)}
-    .toast.success .toast-hint{color:rgba(52,211,153,.8)}
+    .toast.error .toast-hint{color:rgba(142,142,142,.8)}
+    .toast.success .toast-hint{color:rgba(173,173,173,.8)}
     .toast-actions{display:flex;gap:10px;margin-top:2px}
     .toast-action{background:none;border:none;padding:0;font-size:11px;color:var(--z400);cursor:pointer;text-decoration:underline;font-weight:600}
     .toast-action:hover{color:var(--z100)}
     .save-flash{font-size:12px;color:var(--green);opacity:0;transition:opacity .3s;margin-left:8px}.save-flash.show{opacity:1}.actions-bar{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.actions-meta{font-size:12px;color:var(--z600)}.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
     .next-sync-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--z800);background:var(--z950);color:var(--z400);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;cursor:default}
-    .next-sync-badge.soon{border-color:rgba(124,109,247,.45);color:var(--accent);background:rgba(124,109,247,.08)}
-    .next-sync-badge.imminent{border-color:rgba(52,211,153,.45);color:var(--green);background:rgba(20,83,45,.18)}
+    .next-sync-badge.soon{border-color:rgba(122,122,122,.45);color:var(--accent);background:rgba(122,122,122,.08)}
+    .next-sync-badge.imminent{border-color:rgba(173,173,173,.45);color:var(--green);background:rgba(67,67,67,.18)}
     .next-sync-badge.off{border-color:var(--z800);color:var(--z600);background:var(--z950)}
     .next-sync-dot{width:6px;height:6px;border-radius:999px;background:currentColor;box-shadow:0 0 8px currentColor}
-    .dry-run-preview{padding:14px 18px;border-top:1px dashed var(--z800);background:rgba(124,109,247,.04)}
+    .dry-run-preview{padding:14px 18px;border-top:1px dashed var(--z800);background:rgba(122,122,122,.04)}
     .dry-run-preview-header{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--z500);margin-bottom:10px;font-weight:600}
-    .dry-run-preview-header .pill{padding:2px 8px;border-radius:999px;background:rgba(124,109,247,.12);color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+    .dry-run-preview-header .pill{padding:2px 8px;border-radius:999px;background:rgba(122,122,122,.12);color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
     .dry-run-preview-tabs{display:flex;gap:6px;margin-bottom:8px}
     .dry-run-preview-tab{padding:5px 12px;border-radius:999px;border:1px solid var(--z800);background:var(--z950);color:var(--z400);font-size:11px;font-weight:600;cursor:pointer}
-    .dry-run-preview-tab.active{border-color:rgba(124,109,247,.55);background:rgba(124,109,247,.18);color:var(--white)}
+    .dry-run-preview-tab.active{border-color:rgba(122,122,122,.55);background:rgba(122,122,122,.18);color:var(--white)}
     .dry-run-preview-list{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;font-size:12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--z400)}
     .dry-run-preview-list .preview-row{padding:4px 8px;border-radius:4px;background:var(--z950);border:1px solid var(--z900)}
     .hidden{display:none}
@@ -174,7 +174,7 @@
     .sync-builder-title{font-size:16px;font-weight:650;color:var(--white);letter-spacing:-.02em}
     .sync-builder-copy{font-size:12px;color:var(--z400);line-height:1.55;max-width:62ch;margin-top:4px}
     .sync-builder-grid{display:grid;grid-template-columns:minmax(190px,.8fr) minmax(260px,1.2fr);gap:14px}
-    .sync-builder-step{padding:14px;border:1px solid var(--line);border-radius:10px;background:rgba(10,10,11,.72)}
+    .sync-builder-step{padding:14px;border:1px solid var(--line);border-radius:10px;background:rgba(10,10,10,.72)}
     .sync-builder-step.wide{grid-column:1/-1}
     .sync-builder-label{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--label);margin-bottom:10px}
     .sync-builder-num{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--z700);color:var(--white);font:700 10px var(--mono)}
@@ -196,14 +196,14 @@
     .pair-cap-dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--z600)}
     .pair-cap-name{color:var(--z100);font-weight:500}
     .pair-cap-state{color:var(--label)}
-    .pair-cap-full .pair-cap-dot{background:var(--green);box-shadow:0 0 0 3px rgba(52,211,153,.12)}
-    .pair-cap-read .pair-cap-dot{background:var(--orange);box-shadow:0 0 0 3px rgba(251,191,36,.12)}
+    .pair-cap-full .pair-cap-dot{background:var(--green);box-shadow:0 0 0 3px rgba(173,173,173,.12)}
+    .pair-cap-read .pair-cap-dot{background:var(--orange);box-shadow:0 0 0 3px rgba(193,193,193,.12)}
     .pair-card{border:1px solid var(--line);border-radius:12px;background:var(--z950);margin-bottom:14px;overflow:hidden}
     .pair-card.is-disabled{opacity:.62}
     /* The card the last save was rejected for. Colour is reserved for status,
        and a refused save is one — the toast says what is wrong, this says
        where. */
-    .pair-card.is-invalid{border-color:rgba(248,113,113,.45)}
+    .pair-card.is-invalid{border-color:rgba(142,142,142,.45)}
     /* Collapsed by default: a pair is ~600px of controls and two of them buried
        the service pipelines above. Same idiom as .pipeline-card so the Sync view
        has one collapse behaviour, not two. Plain display toggling rather than
@@ -233,8 +233,8 @@
     .synced-list-path .provider{color:var(--z600)}
     .synced-list-meta{font-size:11px;color:var(--z500);margin-top:7px}
     .synced-list-state{font-size:11px;font-weight:600;color:var(--z400);border:1px solid var(--z800);border-radius:999px;padding:4px 9px;white-space:nowrap}
-    .synced-list-state.ok{color:var(--green);border-color:rgba(52,211,153,.35)}
-    .synced-list-state.issue{color:var(--red);border-color:rgba(248,113,113,.35)}
+    .synced-list-state.ok{color:var(--green);border-color:rgba(173,173,173,.35)}
+    .synced-list-state.issue{color:var(--red);border-color:rgba(142,142,142,.35)}
     .synced-list-actions{display:flex;gap:7px;flex-wrap:wrap}
     .pair-sec{padding:16px;border-bottom:1px solid var(--line)}
     .pair-sec:last-child{border-bottom:none}
@@ -277,7 +277,7 @@
     @media(max-width:860px){.route-schedule-row{grid-template-columns:1fr 1fr}.route-schedule-row .route-schedule-open{justify-self:end}}
     @media(max-width:560px){.route-schedule-row{grid-template-columns:1fr}.route-schedule-row .route-schedule-open{justify-self:start}}
     .pair-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-    .pair-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;border:1px solid rgba(52,211,153,.45);background:rgba(20,83,45,.26);color:var(--z100);font-size:12px;font-family:inherit;cursor:pointer;max-width:100%;text-transform:none;letter-spacing:normal}
+    .pair-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;border:1px solid rgba(173,173,173,.45);background:rgba(67,67,67,.26);color:var(--z100);font-size:12px;font-family:inherit;cursor:pointer;max-width:100%;text-transform:none;letter-spacing:normal}
     .pair-chip:hover{border-color:var(--red);color:var(--white)}
     .pair-chip span{color:var(--z500);font-weight:700}
     .pair-list-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
@@ -296,7 +296,7 @@
     .pair-list-search-row input{flex:1;min-width:180px;padding:7px 10px;border-radius:8px;border:1px solid var(--z800);background:var(--z900);color:var(--z100);font-size:12px;font-family:inherit}
     .catalog-row{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--z800);border-radius:10px;background:var(--z900);cursor:pointer;transition:border-color .2s,background .2s}
     .catalog-row:hover{border-color:var(--z600)}
-    .catalog-row.selected{border-color:rgba(52,211,153,.45);background:rgba(20,83,45,.26)}
+    .catalog-row.selected{border-color:rgba(173,173,173,.45);background:rgba(67,67,67,.26)}
     .catalog-check{width:20px;height:20px;border-radius:6px;border:1px solid var(--z700);background:var(--z950);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:transparent;font-size:12px;font-weight:700;margin-top:2px}
     .catalog-row.selected .catalog-check{background:var(--green);border-color:var(--green);color:var(--black)}
     .catalog-body{min-width:0}
@@ -310,23 +310,23 @@
     .pill-row{display:flex;flex-wrap:wrap;gap:8px}
     .pill-btn{padding:9px 14px;border-radius:999px;border:1px solid var(--z800);background:var(--z950);color:var(--z400);font-size:12px;font-weight:600;cursor:pointer}
     .pill-btn:hover{border-color:var(--z600);color:var(--z100)}
-    .pill-btn.active{background:rgba(124,109,247,.18);border-color:rgba(124,109,247,.55);color:var(--white)}
-    .pill-btn.positive.active{background:rgba(20,83,45,.28);border-color:rgba(52,211,153,.4)}
+    .pill-btn.active{background:rgba(122,122,122,.18);border-color:rgba(122,122,122,.55);color:var(--white)}
+    .pill-btn.positive.active{background:rgba(67,67,67,.28);border-color:rgba(173,173,173,.4)}
     .status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .status-card{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:10px 14px;border:1px solid var(--z800);border-radius:8px;background:var(--z950);color:var(--z400);font-size:13px;font-weight:700;cursor:pointer;text-align:center}
     .status-card:hover{border-color:var(--z600);color:var(--z100)}
-    .status-card.active{border-color:rgba(124,109,247,.55);background:rgba(124,109,247,.18);color:var(--white)}
+    .status-card.active{border-color:rgba(122,122,122,.55);background:rgba(122,122,122,.18);color:var(--white)}
     .status-card.wide{grid-column:1 / -1}
     .status-card-mark{font-size:16px;line-height:1;color:var(--z500)}
     .status-card.active .status-card-mark{color:var(--white)}
     .status-list{display:flex;flex-direction:column;gap:8px}
     .status-list-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--z800);border-radius:8px;background:var(--z950);color:var(--z400);font-size:13px;font-weight:700;cursor:pointer;text-align:left}
     .status-list-btn:hover{border-color:var(--z600);color:var(--z100)}
-    .status-list-btn.active{border-color:rgba(124,109,247,.55);background:rgba(124,109,247,.18);color:var(--white)}
-    .danger-zone{border-color:rgba(248,113,113,.3)}
+    .status-list-btn.active{border-color:rgba(122,122,122,.55);background:rgba(122,122,122,.18);color:var(--white)}
+    .danger-zone{border-color:rgba(142,142,142,.3)}
     .danger-zone h3{color:var(--red)}
-    .danger-btn{width:100%;justify-content:center;background:rgba(127,29,29,.9);border-color:rgba(248,113,113,.35);color:var(--white);font-weight:700}
-    .danger-btn:hover{background:rgba(153,27,27,.95);border-color:rgba(248,113,113,.55)}
+    .danger-btn{width:100%;justify-content:center;background:rgba(50,50,50,.9);border-color:rgba(142,142,142,.35);color:var(--white);font-weight:700}
+    .danger-btn:hover{background:rgba(54,54,54,.95);border-color:rgba(142,142,142,.55)}
     .site-footer{border-top:1px solid rgba(255,255,255,.08);margin-top:40px}
     .footer-inner{max-width:1100px;margin:0 auto;padding:18px 24px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     .footer-copy{font-size:12px;color:var(--z600)}
@@ -354,20 +354,20 @@
     .settings-nav-item.active svg,.settings-nav-item:hover svg{opacity:1}
     .settings-nav-sep{height:1px;background:var(--z900);margin:6px 0}
     .settings-nav-danger:hover{color:var(--red)}
-    .settings-nav-danger.active{color:var(--red);background:rgba(239,68,68,.08)}
+    .settings-nav-danger.active{color:var(--red);background:rgba(104,104,104,.08)}
     .settings-tab{display:none}.settings-tab.active{display:block}
     .settings-page-title{font-size:22px;font-weight:800;color:var(--z100);letter-spacing:-.5px;margin-bottom:4px}
     .settings-page-desc{font-size:13px;color:var(--z500);margin-bottom:20px;line-height:1.5}
     .settings-group{background:var(--z950);border:1px solid var(--z900);border-radius:10px;padding:20px;margin-bottom:14px}
     .settings-group-title{font-size:13px;font-weight:700;color:var(--z100);margin-bottom:4px}
     .settings-group-desc{font-size:12px;color:var(--z500);margin-bottom:16px;line-height:1.55}
-    .settings-group.danger-zone{border-color:rgba(248,113,113,.25);background:rgba(239,68,68,.04)}
+    .settings-group.danger-zone{border-color:rgba(142,142,142,.25);background:rgba(104,104,104,.04)}
     .settings-group.danger-zone .settings-group-title{color:var(--red)}
     .conn-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
     .conn-card{background:var(--z950);border:1px solid var(--z900);border-radius:12px;padding:0;overflow:hidden;transition:border-color .16s,background .16s}
-    .conn-card[data-connection-state="healthy"]{border-color:rgba(52,211,153,.28)}
-    .conn-card[data-connection-state="error"]{border-color:rgba(248,113,113,.3)}
-    .conn-card[data-connection-state="degraded"]{border-color:rgba(251,191,36,.3)}
+    .conn-card[data-connection-state="healthy"]{border-color:rgba(173,173,173,.28)}
+    .conn-card[data-connection-state="error"]{border-color:rgba(142,142,142,.3)}
+    .conn-card[data-connection-state="degraded"]{border-color:rgba(193,193,193,.3)}
     .provider-card-main{padding:20px}
     .provider-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
     .provider-card-identity{display:flex;align-items:flex-start;gap:12px;min-width:0}
@@ -376,11 +376,11 @@
     .conn-card-desc{font-size:12.5px;color:var(--z500);margin:0;line-height:1.5;max-width:66ch}
     .provider-status{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:5px 10px;border:1px solid var(--z800);border-radius:999px;color:var(--z400);font-size:11px;font-weight:700;white-space:nowrap}
     .provider-status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--z600)}
-    .provider-status[data-status="healthy"]{border-color:rgba(52,211,153,.28);color:var(--green);background:rgba(52,211,153,.05)}
+    .provider-status[data-status="healthy"]{border-color:rgba(173,173,173,.28);color:var(--green);background:rgba(173,173,173,.05)}
     .provider-status[data-status="healthy"]::before{background:var(--green)}
-    .provider-status[data-status="error"]{border-color:rgba(248,113,113,.3);color:var(--red);background:rgba(248,113,113,.05)}
+    .provider-status[data-status="error"]{border-color:rgba(142,142,142,.3);color:var(--red);background:rgba(142,142,142,.05)}
     .provider-status[data-status="error"]::before{background:var(--red)}
-    .provider-status[data-status="degraded"],.provider-status[data-status="checking"]{border-color:rgba(251,191,36,.3);color:var(--orange);background:rgba(251,191,36,.05)}
+    .provider-status[data-status="degraded"],.provider-status[data-status="checking"]{border-color:rgba(193,193,193,.3);color:var(--orange);background:rgba(193,193,193,.05)}
     .provider-status[data-status="degraded"]::before,.provider-status[data-status="checking"]::before{background:var(--orange)}
     .provider-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;margin-top:18px;align-items:end}
     .provider-capabilities{display:flex;flex-wrap:wrap;gap:7px}
@@ -401,7 +401,7 @@
     .provider-health-message{min-width:0;color:var(--z500);font-size:11.5px;line-height:1.45}
     .provider-health-message strong{display:block;color:var(--z300);font-size:12px;margin-bottom:2px}
     .provider-card-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
-    .provider-card-actions .btn-danger-quiet{color:var(--red);border-color:rgba(248,113,113,.22)}
+    .provider-card-actions .btn-danger-quiet{color:var(--red);border-color:rgba(142,142,142,.22)}
     .connection-utility{margin-top:18px}
     .connection-utility>summary{color:var(--z500);font-size:12px;cursor:pointer;padding:4px 0 12px}
     .connection-skeleton{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--z900),var(--z800),var(--z900));background-size:220% 100%;animation:skeleton-shimmer 1.4s linear infinite}
@@ -411,8 +411,8 @@
     @keyframes skeleton-shimmer{to{background-position:-220% 0}}
     .conn-card.full{grid-column:1 / -1;margin-bottom:0}
     .connection-readiness{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px 14px;margin:12px 0 14px;border:1px solid var(--z800);border-radius:9px;background:var(--z950)}
-    .connection-readiness.ready{border-color:rgba(52,211,153,.35)}
-    .connection-readiness.blocked{border-color:rgba(248,113,113,.35)}
+    .connection-readiness.ready{border-color:rgba(173,173,173,.35)}
+    .connection-readiness.blocked{border-color:rgba(142,142,142,.35)}
     .connection-readiness-title{font-size:13px;font-weight:700;color:var(--z100)}
     .connection-readiness-detail{font-size:12px;color:var(--z500);margin-top:3px}
     .connection-health{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -445,12 +445,12 @@
     .log-msg .log-highlight{color:var(--z100);font-weight:600}
     .log-filter-pills{display:flex;gap:4px;flex-wrap:wrap}
     .log-filter-pill{padding:3px 10px;border-radius:999px;border:1px solid var(--z800);background:transparent;color:var(--z500);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit}
-    .log-filter-pill.active{border-color:var(--accent);color:var(--accent);background:rgba(124,109,247,.1)}
+    .log-filter-pill.active{border-color:var(--accent);color:var(--accent);background:rgba(122,122,122,.1)}
     #btn-log-auto.paused{color:var(--z500);border-color:var(--z800)}
-    #btn-log-auto:not(.paused){color:var(--green);border-color:rgba(52,211,153,.4)}
+    #btn-log-auto:not(.paused){color:var(--green);border-color:rgba(173,173,173,.4)}
     /* Service pipelines (Sync view) */
     .pipeline-list{display:flex;flex-direction:column}
-    .pipeline-card{border-top:1px solid rgba(39,39,46,.5)}
+    .pipeline-card{border-top:1px solid rgba(40,40,40,.5)}
     .pipeline-card:first-child{border-top:none}
     .pipeline-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 18px;background:transparent;border:none;color:var(--z100);font-family:inherit;font-size:14px;cursor:pointer;text-align:left}
     .pipeline-head:hover{background:var(--z950)}
@@ -476,17 +476,17 @@
     .svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:14px;padding:20px}
     .svc-card{position:relative;display:flex;flex-direction:column;gap:14px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--z950);text-align:left;font-family:inherit;cursor:pointer;transition:border-color .15s,background .15s}
     .svc-card:hover{border-color:var(--z600)}
-    .svc-card.active{border-color:var(--z100);background:#141417}
-    .svc-card.is-error{border-color:rgba(248,113,113,.35)}
-    .svc-card.is-warn{border-color:rgba(251,191,36,.28)}
+    .svc-card.active{border-color:var(--z100);background:#141414}
+    .svc-card.is-error{border-color:rgba(142,142,142,.35)}
+    .svc-card.is-warn{border-color:rgba(193,193,193,.28)}
     .svc-card-head{display:flex;align-items:center;gap:8px}
     .svc-name{font-size:15px;font-weight:500;color:var(--z100);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .svc-status{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:400;white-space:nowrap;flex:none;color:var(--z400)}
     /* Glow ring around the dot — the one place colour is allowed to carry. */
     .svc-dot{width:7px;height:7px;border-radius:50%;flex:none}
-    .svc-ok .svc-dot{background:var(--green);box-shadow:0 0 0 4px rgba(52,211,153,.12)}
-    .svc-warn .svc-dot{background:var(--orange);box-shadow:0 0 0 4px rgba(251,191,36,.12)}
-    .svc-err .svc-dot{background:var(--red);box-shadow:0 0 0 4px rgba(248,113,113,.12)}
+    .svc-ok .svc-dot{background:var(--green);box-shadow:0 0 0 4px rgba(173,173,173,.12)}
+    .svc-warn .svc-dot{background:var(--orange);box-shadow:0 0 0 4px rgba(193,193,193,.12)}
+    .svc-err .svc-dot{background:var(--red);box-shadow:0 0 0 4px rgba(142,142,142,.12)}
     .svc-stats{display:flex;gap:10px 20px;flex-wrap:wrap}
     .svc-stat{display:flex;flex-direction:column-reverse;gap:6px}
     .svc-stat-val{font-size:23px;font-weight:500;color:var(--z100);font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.025em}
@@ -509,7 +509,7 @@
     /* Segmented control: the selected option inverts to a light fill instead of
        taking the brand accent, which keeps a row of filters reading as one
        control rather than several competing buttons. */
-    #results-filters .btn{border-radius:7px;background:var(--z900);border-color:#303034;color:#85858a;font-weight:400}
+    #results-filters .btn{border-radius:7px;background:var(--z900);border-color:#303030;color:#858585;font-weight:400}
     #results-filters .btn:hover{border-color:var(--z600);color:var(--z100)}
     #results-filters .btn-primary{background:var(--z100);border-color:var(--z100);color:var(--z950);font-weight:500}
     #results-filters .btn-primary:hover{background:var(--white);border-color:var(--white);color:var(--z950)}
@@ -518,9 +518,9 @@
     .pair-flow{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
     .pair-node{padding:2px 8px;border-radius:6px;background:var(--z900);border:1px solid var(--z800);color:var(--z100);font-size:12px;font-weight:600}
     .pair-badge{padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--z800);color:var(--z400);text-transform:lowercase}
-    .pair-badge.auto{border-color:rgba(124,109,247,.42);color:var(--accent);background:rgba(124,109,247,.08)}
-    .pair-badge.warn{border-color:rgba(251,146,60,.45);color:var(--orange)}
-    .pair-badge.danger{border-color:rgba(248,113,113,.45);color:var(--red)}
+    .pair-badge.auto{border-color:rgba(122,122,122,.42);color:var(--accent);background:rgba(122,122,122,.08)}
+    .pair-badge.warn{border-color:rgba(162,162,162,.45);color:var(--orange)}
+    .pair-badge.danger{border-color:rgba(142,142,142,.45);color:var(--red)}
     /* Actions sit at the foot of the card, pushed down so cards of differing
        height still line their buttons up. */
     .pair-card-actions{display:flex;gap:6px;align-items:center;margin-top:auto;padding-top:2px}
@@ -531,14 +531,14 @@
     /* Live sync activity */
     .live-activity-status{padding:10px 18px;border-bottom:1px solid var(--z900);font-size:13px;color:var(--z300);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     .live-activity-status .live-step{color:var(--z100);font-weight:600}
-    .live-activity-console{max-height:300px;min-height:110px;overflow:auto;background:#000;padding:10px 16px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.55}
+    .live-activity-console{max-height:300px;min-height:110px;overflow:auto;background:#000000;padding:10px 16px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.55}
     .live-activity-row{display:flex;gap:10px;padding:1px 0;color:var(--z300);word-break:break-word}
     .live-activity-row .live-time{color:var(--z600);flex:none}
     .live-activity-row.WARNING{color:var(--orange)}.live-activity-row.ERROR{color:var(--red)}
     /* Library */
-    .tmdb-notice{display:flex;gap:10px;align-items:center;padding:12px 16px;margin-bottom:14px;border:1px solid rgba(124,109,247,.35);border-radius:10px;background:rgba(124,109,247,.08);font-size:13px;color:var(--z300)}
+    .tmdb-notice{display:flex;gap:10px;align-items:center;padding:12px 16px;margin-bottom:14px;border:1px solid rgba(122,122,122,.35);border-radius:10px;background:rgba(122,122,122,.08);font-size:13px;color:var(--z300)}
     .tmdb-notice a{color:var(--accent)}
-    .tmdb-notice.tmdb-notice-error{border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)}
+    .tmdb-notice.tmdb-notice-error{border-color:rgba(142,142,142,.4);background:rgba(142,142,142,.08)}
     /* .panel clips its children, which would cut off the lists dropdown. Opted
        into per panel rather than changing .panel, whose overflow keeps other
        panels' corners rounded. */
@@ -550,13 +550,13 @@
     .lib-mode:hover{color:var(--z100)}
     /* Selected inverts to a light fill rather than taking the brand accent, so
        the row reads as one segmented control. */
-    .lib-mode.active{background:var(--z100);border-color:var(--z100);color:#000;font-weight:600}
+    .lib-mode.active{background:var(--z100);border-color:var(--z100);color:#000000;font-weight:600}
     .lib-filters{display:flex;flex-direction:column;gap:10px}
     .lib-filter-row{display:flex;gap:6px;flex-wrap:wrap}
     .lib-chip{padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--z400);
       font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
     .lib-chip:hover{color:var(--z100)}
-    .lib-chip.active{background:var(--z100);border-color:var(--z100);color:#000;font-weight:600}
+    .lib-chip.active{background:var(--z100);border-color:var(--z100);color:#000000;font-weight:600}
     .lib-chip-count{font-family:var(--mono);font-size:10px;opacity:.65}
     .lib-search{width:100%;max-width:320px;background:var(--z900);border:1px solid var(--z800);border-radius:7px;
       padding:8px 12px;font-size:13px;color:var(--z100);outline:none;font-family:inherit}
@@ -606,7 +606,7 @@
       color:var(--label);margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
     .lib-eps{display:flex;flex-direction:column;gap:2px}
     .lib-ep{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;font-size:12.5px;min-width:0}
-    .lib-ep.watched{background:rgba(52,211,153,.07)}
+    .lib-ep.watched{background:rgba(173,173,173,.07)}
     .lib-ep-num{font-family:var(--mono);font-size:10px;color:var(--label);flex-shrink:0;width:38px}
     .lib-ep-still{width:64px;height:36px;border-radius:4px;object-fit:cover;flex-shrink:0;background:var(--z900)}
     .lib-ep-name{color:var(--z300);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
@@ -641,7 +641,7 @@
     .library-picker-options{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
     .library-option{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--z300);font-size:12.5px;font-family:inherit;cursor:pointer;text-align:left}
     .library-option:hover{background:var(--z900);color:var(--z100)}
-    .library-option.active{border-color:var(--accent);color:var(--accent);background:rgba(124,109,247,.1)}
+    .library-option.active{border-color:var(--accent);color:var(--accent);background:rgba(122,122,122,.1)}
     .library-option-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .library-option-count{color:var(--z600);font-variant-numeric:tabular-nums;font-size:11px}
     .library-option-source{color:var(--z600);font-size:10.5px;text-transform:uppercase;letter-spacing:.03em}
@@ -650,10 +650,10 @@
     .library-chip-empty{color:var(--z600);font-size:12px;padding:4px 0}
     .library-chip{padding:6px 12px;border-radius:999px;border:1px solid var(--z800);background:transparent;color:var(--z400);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
     .library-chip:hover{border-color:var(--z600);color:var(--z200)}
-    .library-chip.active{border-color:var(--accent);color:var(--accent);background:rgba(124,109,247,.1)}
+    .library-chip.active{border-color:var(--accent);color:var(--accent);background:rgba(122,122,122,.1)}
     .library-chip .library-chip-count{color:var(--z600);font-weight:400;margin-left:4px}
     .poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px;padding:16px 18px}
-    .poster-card{background:var(--z950);border:1px solid rgba(39,39,46,.5);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+    .poster-card{background:var(--z950);border:1px solid rgba(40,40,40,.5);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
     .poster-frame{position:relative;aspect-ratio:2/3;background:var(--z900)}
     .poster-frame img{width:100%;height:100%;object-fit:cover;display:block}
     .poster-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--z600);font-size:11px;text-align:center;padding:8px}
@@ -687,7 +687,7 @@
     .result-chevron{display:inline-block;margin-right:7px;color:var(--z600);font-size:10px;transition:transform .28s cubic-bezier(.4,0,.2,1)}
     .result-row.expanded .result-chevron{transform:rotate(90deg);color:var(--z300)}
     .result-row-expandable{cursor:pointer}
-    .result-row-expandable:hover{background:#141417}
+    .result-row-expandable:hover{background:#141414}
     .library-detail{padding:16px 18px}
     .library-detail-header{display:flex;gap:14px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
     .library-detail-poster{width:56px;flex:none;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--z900);position:relative}
@@ -695,14 +695,14 @@
     .library-detail-poster .poster-fallback{font-size:9px}
     .library-detail-title{font-size:16px;font-weight:700;color:var(--z100)}
     .episode-list{display:flex;flex-direction:column;gap:8px}
-    .episode-row{display:flex;gap:12px;align-items:center;background:var(--z950);border:1px solid rgba(39,39,46,.5);border-radius:10px;padding:8px}
+    .episode-row{display:flex;gap:12px;align-items:center;background:var(--z950);border:1px solid rgba(40,40,40,.5);border-radius:10px;padding:8px}
     .episode-thumb{width:106px;flex:none;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--z900)}
     .episode-thumb img{width:100%;height:100%;object-fit:cover;display:block}
     .episode-thumb-empty{display:flex;align-items:center;justify-content:center;color:var(--z700)}
     .episode-thumb-empty svg{width:22px;height:22px}
     .episode-info{min-width:0}
     .episode-name{font-size:13px;font-weight:600;color:var(--z100);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    .episode-tag{padding:1px 7px;border-radius:6px;background:rgba(124,109,247,.15);color:var(--accent);font-size:10px;font-weight:700;letter-spacing:.4px}
+    .episode-tag{padding:1px 7px;border-radius:6px;background:rgba(122,122,122,.15);color:var(--accent);font-size:10px;font-weight:700;letter-spacing:.4px}
     .episode-sub{font-size:11px;color:var(--z500);margin-top:2px}
     /* A season is titled like every other value in the app: a mono overline
        above the rows it owns, with a 2px greyscale coverage bar rather than a
@@ -715,7 +715,7 @@
     .season-bar{flex:1;min-width:60px;height:2px;background:var(--z800);overflow:hidden}
     .season-bar span{display:block;height:100%;background:var(--z400)}
     .season-gap{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--label);
-      padding:6px 8px;border:1px dashed rgba(39,39,46,.9);border-radius:8px}
+      padding:6px 8px;border:1px dashed rgba(40,40,40,.9);border-radius:8px}
     @media (max-width:700px){
       .hero h1{font-size:28px}.hero-card{padding:36px 24px 32px}
       .form-grid{grid-template-columns:1fr}.settings-columns{grid-template-columns:1fr}.options-grid{grid-template-columns:1fr}.source-card{min-height:0}
@@ -805,27 +805,27 @@
 
     /* Optional Counterlock theme: warm paper, hard rules, acid highlights and
        square controls, adapted from deadlock-counterlock's visual language. */
-    html[data-theme="syncmeta"][data-mode="light"]{color-scheme:light;--black:#f4f4f5;--z950:#fff;--z900:#e4e4e7;--z800:#d4d4d8;--z700:#a1a1aa;--z600:#71717a;--z500:#52525b;--z400:#3f3f46;--z300:#27272a;--z100:#18181b;--white:#18181b;--accent:#6c5ce7;--accent2:#5b4bd6;--green:#16835f;--red:#c73535;--orange:#9a6700;--surface:#fff;--line:#d4d4d8;--label:#62626b}
-    html[data-theme="syncmeta"][data-mode="light"] nav{background:rgba(244,244,245,.94);border-bottom-color:#d4d4d8}
-    html[data-theme="syncmeta"][data-mode="light"] .hero:before{background:radial-gradient(ellipse 600px 400px at 50% 40%,rgba(108,92,231,.12),transparent 70%)}
+    html[data-theme="syncmeta"][data-mode="light"]{color-scheme:light;--black:#f4f4f4;--z950:#ffffff;--z900:#e4e4e4;--z800:#d4d4d4;--z700:#a2a2a2;--z600:#727272;--z500:#535353;--z400:#404040;--z300:#272727;--z100:#181818;--white:#181818;--accent:#696969;--accent2:#585858;--green:#696969;--red:#545454;--orange:#6a6a6a;--surface:#ffffff;--line:#d4d4d4;--label:#636363}
+    html[data-theme="syncmeta"][data-mode="light"] nav{background:rgba(244,244,244,.94);border-bottom-color:#d4d4d4}
+    html[data-theme="syncmeta"][data-mode="light"] .hero:before{background:radial-gradient(ellipse 600px 400px at 50% 40%,rgba(105,105,105,.12),transparent 70%)}
     html[data-theme="syncmeta"][data-mode="light"] .hero-card{background:rgba(255,255,255,.86)}
     html[data-theme="syncmeta"][data-mode="light"] .toast{background:rgba(255,255,255,.96)}
-    html[data-theme="counterlock"][data-mode="light"]{color-scheme:light;--black:#eee9dc;--z950:#f6f2e8;--z900:#e7e1d4;--z800:#c8c0b3;--z700:#9d968b;--z600:#777168;--z500:#625e57;--z400:#4e4b45;--z300:#292824;--z100:#191917;--white:#191917;--accent:#d33f35;--accent2:#191917;--green:#328044;--red:#c72f27;--orange:#9a7600;--surface:#f6f2e8;--line:#b7afa3;--label:#6d685f;--acid:#d9ff43}
-    html[data-theme="counterlock"][data-mode="dark"]{color-scheme:dark;--black:#11110f;--z950:#191917;--z900:#242420;--z800:#3c3b35;--z700:#5c5950;--z600:#777269;--z500:#999389;--z400:#bbb4a8;--z300:#ded7ca;--z100:#f4efe4;--white:#f4efe4;--accent:#ff6257;--accent2:#d9ff43;--green:#63b96f;--red:#ff6257;--orange:#df9a35;--surface:#191917;--line:#3c3b35;--label:#999389;--acid:#d9ff43}
-    html[data-theme="counterlock"] body{background-color:var(--black);background-image:linear-gradient(90deg,transparent 49.8%,rgba(25,25,23,.035) 50%,transparent 50.2%);font-family:Arial,Helvetica,sans-serif}
-    html[data-theme="counterlock"][data-mode="light"] nav{background:rgba(238,233,220,.94);border-bottom:2px solid #191917}
-    html[data-theme="counterlock"][data-mode="dark"] nav{background:rgba(17,17,15,.94);border-bottom:2px solid #d9ff43}
-    html[data-theme="counterlock"] .hero:before{background:radial-gradient(circle at 75% 30%,rgba(217,255,67,.48),transparent 28%)}
-    html[data-theme="counterlock"] .hero-card{background:rgba(246,242,232,.9);border:2px solid #191917;border-radius:0;box-shadow:8px 8px 0 #191917}
+    html[data-theme="counterlock"][data-mode="light"]{color-scheme:light;--black:#e9e9e9;--z950:#f2f2f2;--z900:#e1e1e1;--z800:#c1c1c1;--z700:#979797;--z600:#727272;--z500:#5e5e5e;--z400:#4b4b4b;--z300:#282828;--z100:#191919;--white:#191919;--accent:#5e5e5e;--accent2:#191919;--green:#6b6b6b;--red:#4f4f4f;--orange:#757575;--surface:#f2f2f2;--line:#b0b0b0;--label:#686868;--acid:#e9e9e9}
+    html[data-theme="counterlock"][data-mode="dark"]{color-scheme:dark;--black:#111111;--z950:#191919;--z900:#242424;--z800:#3b3b3b;--z700:#595959;--z600:#727272;--z500:#949494;--z400:#b5b5b5;--z300:#d8d8d8;--z100:#efefef;--white:#efefef;--accent:#838383;--accent2:#e9e9e9;--green:#a1a1a1;--red:#838383;--orange:#a1a1a1;--surface:#191919;--line:#3b3b3b;--label:#949494;--acid:#e9e9e9}
+    html[data-theme="counterlock"] body{background-color:var(--black);background-image:linear-gradient(90deg,transparent 49.8%,rgba(25,25,25,.035) 50%,transparent 50.2%);font-family:Arial,Helvetica,sans-serif}
+    html[data-theme="counterlock"][data-mode="light"] nav{background:rgba(233,233,233,.94);border-bottom:2px solid #191919}
+    html[data-theme="counterlock"][data-mode="dark"] nav{background:rgba(17,17,17,.94);border-bottom:2px solid #e9e9e9}
+    html[data-theme="counterlock"] .hero:before{background:radial-gradient(circle at 75% 30%,rgba(233,233,233,.48),transparent 28%)}
+    html[data-theme="counterlock"] .hero-card{background:rgba(242,242,242,.9);border:2px solid #191919;border-radius:0;box-shadow:8px 8px 0 #191919}
     html[data-theme="counterlock"] .hero-badge,html[data-theme="counterlock"] .overline{font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em}
     html[data-theme="counterlock"] .card,html[data-theme="counterlock"] .panel,html[data-theme="counterlock"] .form-section,html[data-theme="counterlock"] .service-pill,html[data-theme="counterlock"] .btn,html[data-theme="counterlock"] input,html[data-theme="counterlock"] select,html[data-theme="counterlock"] .toast{border-radius:0}
-    html[data-theme="counterlock"] .btn-primary{background:var(--acid);border-color:#191917;color:#191917;box-shadow:3px 3px 0 #191917}
-    html[data-theme="counterlock"] .btn-primary:hover{background:#c9f02d}
+    html[data-theme="counterlock"] .btn-primary{background:var(--acid);border-color:#191919;color:#191919;box-shadow:3px 3px 0 #191919}
+    html[data-theme="counterlock"] .btn-primary:hover{background:#dadada}
     html[data-theme="counterlock"] .panel-header,html[data-theme="counterlock"] .settings-group-title,html[data-theme="counterlock"] .nav-link{font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
-    html[data-theme="counterlock"] .log-console{background:#191917;color:#eee9dc}
-    html[data-theme="counterlock"] .toast{background:rgba(246,242,232,.96);border:2px solid #191917}
-    html[data-theme="counterlock"][data-mode="dark"] .hero-card{background:rgba(25,25,23,.92);border-color:#d9ff43;box-shadow:8px 8px 0 #000}
-    html[data-theme="counterlock"][data-mode="dark"] .toast{background:rgba(25,25,23,.96);border-color:#777269}
+    html[data-theme="counterlock"] .log-console{background:#191919;color:#e9e9e9}
+    html[data-theme="counterlock"] .toast{background:rgba(242,242,242,.96);border:2px solid #191919}
+    html[data-theme="counterlock"][data-mode="dark"] .hero-card{background:rgba(25,25,25,.92);border-color:#e9e9e9;box-shadow:8px 8px 0 #000000}
+    html[data-theme="counterlock"][data-mode="dark"] .toast{background:rgba(25,25,25,.96);border-color:#727272}
     /* ═══════════════════════════════════════════════════════════════════════
        Redesign: app shell, health hero, sync graph, activity, issues, dialogs.
        Everything below reuses the existing tokens — surfaces on --surface, a
@@ -858,7 +858,7 @@
     .nav-icon-link svg{width:16px;height:16px}
     /* Issues count rides on the nav item so a problem is visible from anywhere. */
     .nav-badge{margin-left:6px;display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
-      padding:0 5px;border-radius:999px;background:var(--orange);color:#000;font-size:10px;font-weight:700;
+      padding:0 5px;border-radius:999px;background:var(--orange);color:#000000;font-size:10px;font-weight:700;
       font-family:var(--mono);vertical-align:middle}
     .nav-badge.hidden{display:none}
 
@@ -867,10 +867,10 @@
     .health-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
     .health-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
       border:1px solid var(--line);background:var(--z950);font-size:13px;font-weight:500;color:var(--z300);white-space:nowrap}
-    .health-pill.health-healthy{border-color:rgba(52,211,153,.32);color:var(--green)}
-    .health-pill.health-running{border-color:rgba(251,191,36,.32);color:var(--orange)}
-    .health-pill.health-attention{border-color:rgba(251,191,36,.32);color:var(--orange)}
-    .health-pill.health-failed,.health-pill.health-auth{border-color:rgba(248,113,113,.35);color:var(--red)}
+    .health-pill.health-healthy{border-color:rgba(173,173,173,.32);color:var(--green)}
+    .health-pill.health-running{border-color:rgba(193,193,193,.32);color:var(--orange)}
+    .health-pill.health-attention{border-color:rgba(193,193,193,.32);color:var(--orange)}
+    .health-pill.health-failed,.health-pill.health-auth{border-color:rgba(142,142,142,.35);color:var(--red)}
     .health-hero-body{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:22px}
     .health-hero-facts{min-width:0;flex:1 1 300px}
     /* flex-basis is measured along the main axis, so once the hero stacks the
@@ -900,7 +900,7 @@
     .metric-card-actionable{cursor:pointer;transition:border-color .15s}
     .metric-card-actionable:hover{border-color:var(--z600)}
     .metric-card-actionable:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-    .metric-card-warn{border-color:rgba(251,191,36,.3)}
+    .metric-card-warn{border-color:rgba(193,193,193,.3)}
 
     /* ── Sync graph ──────────────────────────────────────────────────────── */
     .graph-flow{display:grid;grid-template-columns:minmax(0,1fr) 90px minmax(0,1fr);align-items:center;gap:0;
@@ -918,8 +918,8 @@
     .graph-node:hover{border-color:var(--z600)}
     .graph-node-badge{width:30px;height:30px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
       font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.02em;
-      color:var(--brand,var(--z300));background:color-mix(in srgb,var(--brand,#666) 14%,transparent);
-      border:1px solid color-mix(in srgb,var(--brand,#666) 34%,transparent)}
+      color:var(--brand,var(--z300));background:color-mix(in srgb,var(--brand,#666666) 14%,transparent);
+      border:1px solid color-mix(in srgb,var(--brand,#666666) 34%,transparent)}
     .graph-node-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
     .graph-node-name{font-size:13.5px;font-weight:500;color:var(--z100);letter-spacing:-.01em}
     .graph-node-state{font-size:11.5px;color:var(--z500);display:flex;align-items:center;gap:5px;min-width:0;
@@ -929,8 +929,8 @@
     .graph-warn .graph-node-icon{color:var(--orange)}
     .graph-err .graph-node-icon{color:var(--red)}
     .graph-run .graph-node-icon{color:var(--accent)}
-    .graph-err{border-color:rgba(248,113,113,.3)}
-    .graph-warn{border-color:rgba(251,191,36,.26)}
+    .graph-err{border-color:rgba(142,142,142,.3)}
+    .graph-warn{border-color:rgba(193,193,193,.26)}
     .graph-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--z400);
       border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap}
     .graph-badge.graph-ok{color:var(--green)}
@@ -955,15 +955,15 @@
     /* ── Activity rows ───────────────────────────────────────────────────── */
     .act-day{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--label);
       padding:14px 20px 6px}
-    .act-row{display:flex;align-items:flex-start;gap:12px;padding:12px 20px;border-bottom:1px solid rgba(39,39,46,.3)}
+    .act-row{display:flex;align-items:flex-start;gap:12px;padding:12px 20px;border-bottom:1px solid rgba(40,40,40,.3)}
     .act-row:last-child{border-bottom:none}
     .act-row-run{cursor:pointer;width:100%;text-align:left}
     .act-row-run:hover{background:rgba(255,255,255,.02)}
     .act-icon{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
       font-size:11px;border:1px solid var(--line);background:var(--z950);color:var(--z400)}
-    .act-ok{color:var(--green);border-color:rgba(52,211,153,.3)}
-    .act-warn{color:var(--orange);border-color:rgba(251,191,36,.3)}
-    .act-err{color:var(--red);border-color:rgba(248,113,113,.32)}
+    .act-ok{color:var(--green);border-color:rgba(173,173,173,.3)}
+    .act-warn{color:var(--orange);border-color:rgba(193,193,193,.3)}
+    .act-err{color:var(--red);border-color:rgba(142,142,142,.32)}
     .act-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
     .act-title{font-size:13px;font-weight:500;color:var(--z100)}
     .act-detail{font-size:12px;color:var(--z500);line-height:1.45}
@@ -980,19 +980,19 @@
     .run-detail-facts > div{display:flex;flex-direction:column;gap:5px;min-width:0}
     .run-fact{font-size:16px;font-weight:500;letter-spacing:-.02em;color:var(--z100);font-variant-numeric:tabular-nums}
     .run-errors{border-top:1px solid var(--line);padding-top:14px;margin-top:2px}
-    .run-error{border:1px solid rgba(248,113,113,.24);border-radius:10px;padding:12px;margin-bottom:9px}
+    .run-error{border:1px solid rgba(142,142,142,.24);border-radius:10px;padding:12px;margin-bottom:9px}
     .run-error-where{font-size:12.5px;font-weight:500;color:var(--z100);margin-bottom:3px}
     .run-error-msg{font-size:12.5px;color:var(--z400);line-height:1.5}
 
     /* ── Issue cards ─────────────────────────────────────────────────────── */
     .issue-list{display:flex;flex-direction:column;gap:12px;padding:16px 20px}
     .issue-card{display:flex;gap:13px;border:1px solid var(--line);border-radius:12px;padding:15px;background:var(--z950)}
-    .issue-card.issue-err{border-color:rgba(248,113,113,.28)}
-    .issue-card.issue-warn{border-color:rgba(251,191,36,.26)}
+    .issue-card.issue-err{border-color:rgba(142,142,142,.28)}
+    .issue-card.issue-warn{border-color:rgba(193,193,193,.26)}
     .issue-mark{width:24px;height:24px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
       font-size:12px;border:1px solid var(--line)}
-    .issue-err .issue-mark{color:var(--red);border-color:rgba(248,113,113,.35)}
-    .issue-warn .issue-mark{color:var(--orange);border-color:rgba(251,191,36,.32)}
+    .issue-err .issue-mark{color:var(--red);border-color:rgba(142,142,142,.35)}
+    .issue-warn .issue-mark{color:var(--orange);border-color:rgba(193,193,193,.32)}
     .issue-copy{min-width:0;flex:1}
     .issue-title{font-size:13.5px;font-weight:600;color:var(--z100);margin-bottom:4px}
     .issue-body{font-size:12.5px;color:var(--z400);line-height:1.55}
@@ -1006,7 +1006,7 @@
 
     /* ── Skeletons ───────────────────────────────────────────────────────── */
     .skeleton-list{padding:8px 20px}
-    .skeleton-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(39,39,46,.3)}
+    .skeleton-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(40,40,40,.3)}
     .skeleton-dot{width:22px;height:22px;border-radius:50%;background:var(--z900);flex-shrink:0}
     .skeleton-lines{display:flex;flex-direction:column;gap:7px;flex:1}
     .skeleton-line{height:9px;border-radius:4px;background:linear-gradient(90deg,var(--z900),var(--z800),var(--z900));
@@ -1071,13 +1071,13 @@
     .hub-recommendation-title{font-size:13px;font-weight:600;color:var(--z100);margin-bottom:4px}
     .hub-recommendation-copy{font-size:12px;color:var(--z400);line-height:1.6}
     .topology-note{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--z950);font-size:12px;color:var(--z300);line-height:1.5;margin-bottom:8px}
-    .topology-note-warn{border-color:rgba(251,191,36,.28)}
+    .topology-note-warn{border-color:rgba(193,193,193,.28)}
     .topology-note-dot{width:6px;height:6px;border-radius:50%;background:var(--z600);margin-top:6px;flex:none}
     .topology-note-warn .topology-note-dot{background:var(--orange)}
-    .preview-destructive{display:flex;align-items:baseline;gap:10px;padding:10px 14px;border:1px solid rgba(248,113,113,.28);background:rgba(248,113,113,.06);border-radius:10px;margin-bottom:12px;font-size:13px;color:var(--z200)}
+    .preview-destructive{display:flex;align-items:baseline;gap:10px;padding:10px 14px;border:1px solid rgba(142,142,142,.28);background:rgba(142,142,142,.06);border-radius:10px;margin-bottom:12px;font-size:13px;color:var(--z200)}
     .preview-warnings{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
     .preview-warning{font-size:12px;color:var(--z400);line-height:1.5;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--z950)}
-    .preview-warning-blocked{border-color:rgba(248,113,113,.3);color:var(--z200)}
+    .preview-warning-blocked{border-color:rgba(142,142,142,.3);color:var(--z200)}
     .preview-item .catalog-note{margin-top:2px}
     .preview-total{display:flex;flex-direction:column;gap:4px;padding:0 0 14px;margin-bottom:12px;border-bottom:1px solid var(--line)}
     .preview-total .overline{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--label)}
@@ -1102,7 +1102,7 @@
     .tech-summary::before{content:'▸';color:var(--z600);margin-right:7px;font-size:10px}
     .tech-details[open] > .tech-summary::before{content:'▾'}
     .tech-summary-note{color:var(--z600);font-size:11px}
-    .tech-pre{margin:0 14px 12px;padding:10px 12px;background:#000;border:1px solid var(--z900);border-radius:8px;
+    .tech-pre{margin:0 14px 12px;padding:10px 12px;background:#000000;border:1px solid var(--z900);border-radius:8px;
       font-family:var(--mono);font-size:11.5px;color:var(--z400);white-space:pre-wrap;word-break:break-word;overflow-x:auto}
 
     /* ── Global search ───────────────────────────────────────────────────── */
@@ -1116,7 +1116,7 @@
     .search-filters{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
     .search-results{overflow-y:auto;flex:1}
     .search-result{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:11px 16px;
-      background:none;border:none;border-bottom:1px solid rgba(39,39,46,.3);cursor:pointer;font-family:inherit}
+      background:none;border:none;border-bottom:1px solid rgba(40,40,40,.3);cursor:pointer;font-family:inherit}
     .search-result:hover,.search-result:focus-visible{background:rgba(255,255,255,.03)}
     .search-result-title{font-size:13.5px;color:var(--z100)}
     .search-result-meta{font-size:11.5px;color:var(--z500)}
@@ -1179,6 +1179,141 @@
         transition-duration:.001ms!important;scroll-behavior:auto!important}
     }
   </style>
+<style>
+    /* Clearer surfaces, consistent controls and accessible motion. */
+    .app-section{padding-top:28px}
+    .panel,.form-section,.card{border-radius:16px}
+    .conn-card{box-shadow:0 8px 28px rgba(0,0,0,.08)}
+    .conn-card-title{font-size:17px;letter-spacing:-.025em;gap:10px}
+    input,select,textarea{min-height:42px;border-radius:9px}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    .hint,.actions-meta{line-height:1.65}
+    .nav-link.active{border-bottom-color:var(--accent)}
+
+    /* Workspace surfaces and connection controls share one visual hierarchy. */
+    :root{--surface:#161616;--line:#303030;--label:#a3a3a3;--accent:#9f9f9f;--accent2:#707070}
+    body{background:#0e0e0e;line-height:1.5}
+    nav{background:rgba(14,14,14,.94);backdrop-filter:blur(12px)}
+    .page{max-width:1240px}
+    .page-title,.settings-page-title{letter-spacing:-.035em;font-weight:650}
+    .page-sub,.settings-page-desc{color:var(--z400);line-height:1.65}
+    .settings-layout{grid-template-columns:210px minmax(0,1fr);gap:30px}
+    .settings-sidebar{position:sticky;top:80px}
+    .settings-nav{padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+    .settings-nav-item{padding:11px 12px;border-radius:9px;color:var(--z400);margin-bottom:4px}
+    .settings-nav-item.active{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+    .settings-content{min-width:0}
+    .settings-page-title{font-size:28px}
+    .settings-page-desc{max-width:78ch}
+    .conn-card{padding:0;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+    .conn-card-title{display:flex;align-items:center;min-height:40px;margin-bottom:12px;color:var(--z100)}
+    .service-logo{width:36px;height:36px;object-fit:contain;border-radius:9px;background:#242424;padding:5px;flex-shrink:0}
+    .conn-card-desc{font-size:13px;line-height:1.65;color:var(--z400);max-width:76ch}
+    .connection-readiness .btn{flex-shrink:0;white-space:nowrap}
+    .connection-health{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+    .btn{min-height:38px;border-radius:9px;transition:background .15s,border-color .15s,color .15s}
+    .btn-primary{background:var(--accent2);border-color:var(--accent2)}
+    .btn-primary:hover{filter:brightness(1.12)}
+    .rewatch-settings{padding:24px;margin-top:24px}
+    .rewatch-list{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:18px 0 12px}
+    .rewatch-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px;cursor:pointer;position:relative}
+    .rewatch-row+.rewatch-row{border-top:1px solid var(--line)}
+    .rewatch-row:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+    .rewatch-brand{display:flex;gap:14px;align-items:flex-start;min-width:0}
+    .rewatch-brand img{object-fit:contain;border-radius:6px;flex-shrink:0}
+    .rewatch-brand strong{display:block;color:var(--z100);font-size:14px;font-weight:600}
+    .rewatch-description{display:block;color:var(--z400);font-size:12px;line-height:1.65;margin-top:3px;max-width:66ch}
+    .rewatch-row input{position:absolute;right:18px;width:44px;height:26px;min-height:0;opacity:0;cursor:pointer}
+    .switch-track{display:block;position:relative;width:44px;height:26px;border-radius:20px;background:var(--z700);flex-shrink:0;pointer-events:none;transition:background .15s}
+    .switch-track::after{content:'';display:block;position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#ffffff;transition:transform .15s}
+    .rewatch-row input:checked+.switch-track{background:var(--accent2)}
+    .rewatch-row input:checked+.switch-track::after{transform:translateX(18px)}
+    .rewatch-row input:focus-visible+.switch-track{outline:2px solid var(--accent);outline-offset:4px}
+    .library-mark{display:grid;place-items:center;width:28px;height:28px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);border-radius:6px;font-size:22px;flex-shrink:0}
+    .connections-save{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:20px;padding:18px 0;color:var(--z400);font-size:12px}
+    .toast{transition:opacity .18s,transform .18s;pointer-events:none}.toast.show{pointer-events:auto}
+    html[data-mode="light"] body{background:#f5f5f5}
+    html[data-mode="light"]{--surface:#ffffff;--line:#e1e1e1;--label:#6a6a6a;--accent:#5e5e5e;--accent2:#656565}
+    html[data-mode="light"] nav{background:rgba(251,251,251,.94)}
+    @media(max-width:860px){.settings-layout{grid-template-columns:minmax(0,1fr);gap:20px}.settings-sidebar{position:static}.settings-nav{border-radius:12px}.settings-nav-item{width:auto;flex-shrink:0;margin:0}.conn-card{padding:0}.rewatch-settings{padding:18px}}
+    @media(max-width:480px){.rewatch-row{padding:14px;gap:12px}.rewatch-brand{gap:10px}.connections-save .btn{width:100%}.nav-inner{gap:8px}.nav-links{overflow-x:auto;min-width:0}.nav-tools{flex-shrink:0}.nav-kbd{display:none}}
+    html[data-theme="syncmeta"][data-mode="light"] .conn-card,
+    html[data-theme="syncmeta"][data-mode="light"] .rewatch-settings{background:#ffffff}
+    html[data-theme="syncmeta"][data-mode="light"] .btn-primary{color:#ffffff}
+    @media(max-width:600px){
+      nav{padding:0 14px}.nav-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;height:auto;gap:0}
+      .nav-logo{grid-column:1;grid-row:1;padding:12px 0}.nav-tools{grid-column:2;grid-row:1;justify-self:end}
+      .nav-links{grid-column:1/-1;grid-row:2;display:flex;justify-content:flex-start;flex-wrap:nowrap;width:100%;overflow-x:auto}
+      .nav-link{flex-shrink:0;padding:11px 12px;font-size:12px;white-space:nowrap}.nav-search-text,.nav-kbd{display:none}
+    }
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+    @media(max-width:600px){.page{padding-left:14px;padding-right:14px}.nav-link{padding-left:10px;padding-right:10px}.form-row input,.form-row select{max-width:100%;min-width:0}}
+
+    /* Monochrome system shared by account sync, lists and settings. */
+    html[data-theme="syncmeta"]{--black:#090909;--z950:#111;--z900:#1b1b1b;--z800:#303030;--z700:#494949;--z600:#777;--z500:#999;--z400:#b5b5b5;--z300:#ddd;--z100:#fafafa;--white:#fff;--surface:#121212;--line:#303030;--label:#aaa;--accent:#f5f5f5;--accent2:#f5f5f5;--green:#ddd;--red:#eee;--orange:#ccc}
+    html[data-theme="syncmeta"][data-mode="light"]{--black:#f6f6f6;--z950:#fff;--z900:#f0f0f0;--z800:#ddd;--z700:#aaa;--z600:#777;--z500:#666;--z400:#555;--z300:#333;--z100:#111;--white:#111;--surface:#fff;--line:#ddd;--label:#666;--accent:#111;--accent2:#111;--green:#333;--red:#222;--orange:#444}
+    html[data-theme="syncmeta"] body{background:var(--black)}
+    .btn-primary,.hero-cta{background:var(--z100);border-color:var(--z100);color:var(--black);font-weight:650}
+    html[data-theme="syncmeta"][data-mode="light"] .btn-primary{background:#111;border-color:#111;color:#fff}
+    .hero-cta{background-image:none}.hero:before{background:none}
+    .service-logo,.service-mini,.rewatch-brand img{filter:grayscale(1)}
+    .service-mini{width:24px;height:24px;object-fit:contain;flex-shrink:0;border-radius:5px}
+    .provider-mark,.graph-node-badge{--provider-color:var(--z300);color:var(--z300);background:var(--z900);border-color:var(--line)}
+    .nav-link.active{border-bottom-color:var(--z100)}
+    .settings-nav-item.active{background:var(--z900);color:var(--z100)}
+    .switch-track{background:var(--z700)}.rewatch-row input:checked+.switch-track{background:var(--z100)}
+    .rewatch-row input:checked+.switch-track::after{background:var(--black)}
+    input[type="checkbox"],input[type="radio"]{accent-color:var(--z100)}
+    .sync-builder{padding:24px;border-radius:14px;background:var(--z950);border-color:var(--line)}
+    .sync-builder-title{font-size:22px;letter-spacing:-.035em;font-weight:650;color:var(--z100)}
+    .sync-builder-copy{font-size:13px;line-height:1.7;max-width:70ch}
+    .sync-builder-grid{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:24px}
+    .sync-builder-label{display:flex;gap:9px;align-items:center;font-size:12px;font-weight:600;color:var(--z300);margin-bottom:12px}
+    .sync-builder-num{background:var(--z900);border:1px solid var(--line);color:var(--z100);border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+    #multi-sync-target,.list-editor select,.list-editor input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--z100);padding:11px 12px;font:inherit;font-size:13px}
+    .sync-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .sync-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .sync-choice{position:relative;gap:12px;padding:16px;border-radius:11px;align-items:flex-start;background:var(--surface);min-width:0}
+    .sync-choice strong{display:block;font-size:13px;line-height:1.5;color:var(--z100);font-weight:600}
+    .sync-choice small{display:block;color:var(--z400);font-size:11px;line-height:1.6;margin-top:3px}
+    .sync-choice input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;margin:0}
+    .sync-choice:has(input:focus-visible){outline:2px solid var(--z100);outline-offset:3px}
+    .sync-choice:has(input:checked){border-color:var(--z100);background:var(--z900)}
+    .sync-choice:has(input:disabled){opacity:.55}.sync-choice:has(input:disabled) input{cursor:not-allowed}
+    .choice-check{margin-left:auto;border:1px solid var(--z700);width:18px;height:18px;border-radius:5px;display:grid;place-items:center;color:transparent;flex-shrink:0;font-size:11px}
+    .sync-choice:has(input:checked) .choice-check{background:var(--z100);color:var(--black);border-color:var(--z100)}
+    .category-symbol{font-size:19px;line-height:24px;width:24px;flex-shrink:0;color:var(--z300)}
+    .sync-choice .category-coverage{margin-top:8px;color:var(--z500);font-size:10px}
+    .sync-scope-note{display:flex;gap:16px;padding:16px 0 24px;font-size:12px;line-height:1.6;color:var(--z400)}
+    .sync-scope-note strong{color:var(--z100);white-space:nowrap;font-size:12px;font-weight:600}
+    .text-button{border:0;background:none;color:var(--z100);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:3px}
+    .sync-builder-label .text-button{margin-left:auto;font-size:10px}
+    .sync-route-preview{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+    .sync-route-preview:empty{display:none}.route-preview-row{padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);font-size:12px}
+    .route-preview-row>span{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.route-preview-row small{font-size:11px;color:var(--z400);max-width:48%;text-align:right;line-height:1.6}
+    .route-arrow{color:var(--z500);padding:0 4px}.builder-empty{font-size:12px;color:var(--z400);padding:12px 0;line-height:1.7}
+    .pair-card-body .pair-sec{padding:20px 0}.pair-card-top{padding:18px 20px}.pair-card-title{font-size:14px}.pair-summary{line-height:1.7}
+    .pair-card-body{padding:0 20px}.pair-flow-row{gap:16px}.pair-caps{display:none}
+    .list-editor{padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--z950)}
+    .list-editor-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px}
+    .list-editor-head h2{font-size:20px;letter-spacing:-.025em;color:var(--z100);font-weight:650}.list-editor-head p{font-size:12px;color:var(--z400);margin-top:6px;line-height:1.6}
+    .list-flow-grid{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:16px;align-items:start}
+    .list-flow-arrow{align-self:center;text-align:center;color:var(--z500)}
+    .list-field{display:block;font-size:11px;color:var(--z400);margin:0 0 14px}.list-field>span{display:block;margin-bottom:7px;font-weight:600;color:var(--z300)}
+    .list-field input,.list-field select{margin-top:0}.list-editor select[size]{min-height:178px;padding:6px}.list-editor select[size] option{padding:9px;border-radius:5px}
+    .list-editor-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+    .list-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+    .list-create-inline{padding:16px;border:1px solid var(--line);border-radius:10px;margin-top:14px}.list-create-inline[hidden]{display:none}
+    .list-route-summary{font-size:12px;color:var(--z400);line-height:1.7;min-height:20px}
+    .list-editor-notice{padding:12px 14px;border:1px solid var(--line);border-radius:9px;font-size:12px;line-height:1.7;margin-bottom:16px;color:var(--z300)}
+    .connection-utility,#btn-global-search,#library-identity-panel{display:none!important}
+    .connection-readiness .btn{white-space:nowrap;flex-shrink:0}.connection-health,.provider-card-footer{background:transparent}
+    @media(max-width:720px){.sync-builder,.list-editor{padding:16px}.sync-builder-grid,.list-settings-grid{grid-template-columns:minmax(0,1fr)}.sync-category-grid,.sync-source-grid{grid-template-columns:minmax(0,1fr)}.list-flow-grid{grid-template-columns:minmax(0,1fr)}.list-flow-arrow{transform:rotate(90deg)}.route-preview-row{align-items:flex-start;flex-direction:column;gap:6px}.route-preview-row small{max-width:none;text-align:left}.sync-scope-note{flex-direction:column;gap:6px}.list-editor-foot{flex-wrap:wrap}.list-editor-foot .btn-primary{width:100%}}
+    html[data-theme="syncmeta"] body .btn.btn-primary{background:var(--z100);border-color:var(--z100);color:var(--black)}
+    .sync-builder-step{background:var(--surface);border-color:var(--line)}
+    .service-mini{background:#1b1b1b;padding:3px;border:1px solid #333}
+    .list-editor-error{margin-top:14px;font-size:12px;line-height:1.6;color:var(--z100)}
+  </style>
 </head>
 <body>
   <nav>
@@ -1192,7 +1327,6 @@
         <button class="nav-link" data-nav="list-sync" style="display:none">Sync</button>
         <button class="nav-link" data-nav="lists" style="display:none">Lists</button>
         <button class="nav-link" data-nav="activity" style="display:none">Activity</button>
-        <button class="nav-link" data-nav="library" style="display:none">Library</button>
         <button class="nav-link" data-nav="issues" style="display:none">Issues<span class="nav-badge hidden" id="nav-issues-badge" aria-hidden="true">0</span></button>
         <button class="nav-link" data-nav="settings" style="display:none">Settings</button>
       </div>
@@ -1201,7 +1335,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="nav-search-text">Search media</span><kbd class="nav-kbd" id="nav-search-kbd">Ctrl K</kbd>
         </button>
         <button class="nav-tool" type="button" id="theme-mode-toggle" onclick="toggleSyncMetaMode()" aria-label="Switch to light mode" aria-pressed="true">☾ Dark</button>
-        <a class="nav-tool nav-icon-link" href="https://github.com/Febsho/SyncMeta-for-PublicMetaDB" target="_blank" rel="noopener" aria-label="SyncMeta on GitHub" title="SyncMeta on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.5 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.15v3.19c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg></a>
+        <a class="nav-tool nav-icon-link" href="https://github.com/Febsho/SyncMeta" target="_blank" rel="noopener" aria-label="SyncMeta on GitHub" title="SyncMeta on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.5 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.15v3.19c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg></a>
       </div>
     </div>
   </nav>
@@ -1217,8 +1351,8 @@
       <div class="hero-services">
         <div class="service-pill"><svg viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-5"/></svg>SIMKL</div>
         <div class="service-pill"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>AniList</div>
-        <div class="service-pill"><svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M4 7c2.5-1 5.2-1.5 8-1.5S17.5 6 20 7"/><path d="M6 12c1.9-.7 3.9-1 6-1s4.1.3 6 1"/><path d="M8 17c1.2-.3 2.6-.5 4-.5s2.8.2 4 .5"/></svg>Trakt</div>
-        <div class="service-pill"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>MDBList</div>
+        <div class="service-pill"><svg viewBox="0 0 24 24" fill="none" stroke="#686868" stroke-width="2"><path d="M4 7c2.5-1 5.2-1.5 8-1.5S17.5 6 20 7"/><path d="M6 12c1.9-.7 3.9-1 6-1s4.1.3 6 1"/><path d="M8 17c1.2-.3 2.6-.5 4-.5s2.8.2 4 .5"/></svg>Trakt</div>
+        <div class="service-pill"><svg viewBox="0 0 24 24" fill="none" stroke="#a5a5a5" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>MDBList</div>
         <div class="service-pill"><svg viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>PublicMetaDB</div>
       </div>
       <button class="hero-cta" onclick="enterApp()">Get Started</button>
@@ -1345,7 +1479,7 @@
 
       <div id="view-list-sync" style="display:none">
         <h1 class="page-title">Sync</h1>
-        <p class="page-sub">Choose what each route synchronizes, including watchlists, collections, dropped shows, history, and saved lists.</p>
+        <p class="page-sub">Keep account statuses and watch history in sync between services. Custom lists are managed in Lists.</p>
         <div class="cards activity-cards" id="sync-cards" style="margin-bottom:20px"></div>
         <div class="panel">
           <div class="panel-header">
@@ -1354,19 +1488,19 @@
               <span class="catalog-note" id="pairs-count" style="margin-top:0"></span>
               <button class="btn btn-sm btn-primary" type="button" id="btn-pairs-save">Save</button>
               <button class="btn btn-sm" type="button" id="btn-pairs-dry-run">Preview</button>
-              <button class="btn btn-sm" type="button" id="btn-pairs-run">Sync All Routes</button>
+              <button class="btn btn-sm" type="button" id="btn-pairs-run">Sync account routes</button>
             </span>
           </div>
           <div class="panel-body">
             <div class="sync-builder" id="multi-source-builder">
-              <div class="sync-builder-head"><div><div class="sync-builder-title">Send several services to one place</div><div class="sync-builder-copy">Choose a destination once, then select every service that should feed it. SyncMeta creates and manages the routes for you.</div></div><span class="pair-badge">Quick setup</span></div>
-              <div id="multi-sync-recommendation" class="hub-recommendation hidden"></div>
+              <div class="sync-builder-head"><div><div class="sync-builder-title">Choose what stays in sync</div><div class="sync-builder-copy">Choose a destination, select your sources, then pick compatible account data. Review the exact routes before saving.</div></div><span class="pair-badge">Service to service</span></div>
+              <div class="sync-scope-note"><strong>Account data</strong><span>Watch history, Plan to Watch, Completed / Collection and Dropped. Looking for a custom list? <button type="button" class="text-button" onclick="switchView('lists')">Open Lists →</button></span></div>
               <div class="sync-builder-grid">
                 <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">1</span>Destination</div><select id="multi-sync-target" aria-label="Sync destination"></select></div>
                 <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">2</span>Sources</div><div class="sync-source-grid" id="multi-sync-sources"></div></div>
-                <div class="sync-builder-step wide"><div class="sync-builder-label"><span class="sync-builder-num">3</span>Content</div><div class="sync-category-grid" id="multi-sync-categories"></div></div>
+                <div class="sync-builder-step wide"><div class="sync-builder-label"><span class="sync-builder-num">3</span>Content <button class="text-button" type="button" id="btn-sync-select-compatible">Select compatible</button></div><div class="sync-category-grid" id="multi-sync-categories"></div></div>
               </div>
-              <div class="sync-builder-foot"><span class="sync-builder-summary" id="multi-sync-summary">Choose at least one source.</span><button class="btn btn-primary" type="button" id="btn-multi-sync-add">Create routes</button></div>
+              <div id="multi-sync-route-preview" class="sync-route-preview" aria-live="polite"></div><div class="sync-builder-foot"><span class="sync-builder-summary" id="multi-sync-summary">Choose at least one source.</span><button class="btn btn-primary" type="button" id="btn-multi-sync-add">Create routes</button></div>
             </div>
             <div id="pairs-capabilities" class="pair-caps"></div>
             <div class="sync-routes-head"><span class="sync-routes-title">Your sync routes</span><button class="btn btn-sm" type="button" id="btn-pair-add">Add advanced route</button></div>
@@ -1380,7 +1514,7 @@
 
       <div id="view-lists" style="display:none">
         <h1 class="page-title">Lists</h1>
-        <p class="page-sub">Lists connected through List Sync, with their latest sync status.</p>
+        <p class="page-sub">Custom lists, directly between your services. Choose a source list and a supported destination.</p>
         <div class="panel">
           <div class="panel-header"><span>Synced Lists</span><button class="btn btn-sm btn-primary" type="button" id="btn-list-sync-create">Add list sync</button></div>
           <div class="panel-body" id="list-sync-editor" style="display:none"></div>
@@ -1426,7 +1560,7 @@
         </details>
       </div>
 
-      <div id="view-library" style="display:none">
+      <div id="view-library" hidden inert style="display:none!important">
         <div class="topbar">
           <div>
             <h1 class="page-title">Library</h1>
@@ -1648,7 +1782,7 @@
 
             <div class="settings-tab" id="stab-connections">
               <div class="settings-page-title">Connections</div>
-              <div class="settings-page-desc">Connect the accounts you want to use in sync pairs. Library is always available locally.</div>
+              <div class="settings-page-desc">Connect accounts to synchronize directly between your services.</div>
               <div class="connection-readiness" id="connection-readiness" role="status">
                 <div><div class="connection-readiness-title">Connection readiness not checked</div><div class="connection-readiness-detail">Save or sign into a profile, then test your connections.</div></div>
                 <button class="btn btn-sm" type="button" id="btn-test-all-connections" onclick="testConnections()">Test all</button>
@@ -1656,7 +1790,7 @@
               <div class="conn-card form-section" id="connection-card-pmdb" style="margin-bottom:14px">
                 <div class="conn-card-pmdb">
                   <div class="conn-card-pmdb-meta">
-                    <div class="conn-card-title" style="margin-bottom:4px"><span class="dot" id="dot-pmdb"></span> PublicMetaDB</div>
+                    <div class="conn-card-title" style="margin-bottom:4px"><img class="service-logo" src="/static/services/pmdb.svg" width="36" height="36" alt=""><span class="dot" id="dot-pmdb"></span> PublicMetaDB</div>
                     <div class="conn-card-desc" style="margin-bottom:0">Lists, watchlist, collection, and history. Use it as a source or target in any compatible pair.</div>
                   </div>
                   <div class="conn-card-pmdb-field">
@@ -1668,7 +1802,7 @@
               <div class="conn-card form-section" id="connection-card-tmdb" style="margin-bottom:14px">
                 <div class="conn-card-pmdb">
                   <div class="conn-card-pmdb-meta">
-                    <div class="conn-card-title" style="margin-bottom:4px"><span class="dot" id="dot-tmdb"></span> TMDB <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:8px">Optional</span></div>
+                    <div class="conn-card-title" style="margin-bottom:4px"><img class="service-logo" src="/static/services/tmdb.png" width="36" height="36" alt=""><span class="dot" id="dot-tmdb"></span> TMDB <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:8px">Optional</span></div>
                     <div class="conn-card-desc" style="margin-bottom:0">Used only by the Library view to show posters and titles for your lists and watch history.</div>
                   </div>
                   <div class="conn-card-pmdb-field">
@@ -1679,7 +1813,7 @@
               </div>
               <div class="conn-grid">
                 <div class="conn-card form-section" id="connection-card-simkl">
-                  <div class="conn-card-title"><span class="dot" id="dot-simkl"></span> SIMKL</div>
+                  <div class="conn-card-title"><img class="service-logo" src="/static/services/simkl.svg" width="36" height="36" alt=""><span class="dot" id="dot-simkl"></span> SIMKL</div>
                   <div class="conn-card-desc" id="simkl-connection-version">Movies, shows, anime, watch history, and AUTH V2 device auth.</div>
                   <div class="hint manual-oauth" style="margin-bottom:10px">Create an app at <a href="https://simkl.com/settings/developer/" target="_blank" rel="noopener">simkl.com/settings/developer</a>, then paste the credentials below. Use the redirect URL if asked.</div>
                   <div class="form-row manual-oauth">
@@ -1712,7 +1846,7 @@
                   <div class="connection-health" id="connection-health-simkl"><div class="connection-health-copy"><strong>Not checked</strong><span>Test this saved connection.</span></div><button class="btn btn-sm" type="button" onclick="testConnections('simkl')">Test</button></div>
                 </div>
                 <div class="conn-card form-section" id="connection-card-trakt">
-                  <div class="conn-card-title"><span class="dot" id="dot-trakt"></span> Trakt <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:auto">Optional</span></div>
+                  <div class="conn-card-title"><img class="service-logo" src="/static/services/trakt.svg" width="36" height="36" alt=""><span class="dot" id="dot-trakt"></span> Trakt <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:auto">Optional</span></div>
                   <div class="conn-card-desc">Watchlist, watch history, collections, custom lists, resume progress, and device auth.</div>
                   <input type="checkbox" id="trakt-watchlist-movies-toggle" checked class="hidden">
                   <input type="checkbox" id="trakt-watchlist-shows-toggle" checked class="hidden">
@@ -1749,7 +1883,7 @@
               </div>
               <div class="conn-grid" style="margin-bottom:0">
                 <div class="conn-card form-section" id="connection-card-anilist">
-                  <div class="conn-card-title"><span class="dot" id="dot-anilist"></span> AniList <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:auto">Optional</span></div>
+                  <div class="conn-card-title"><img class="service-logo" src="/static/services/anilist.png" width="36" height="36" alt=""><span class="dot" id="dot-anilist"></span> AniList <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:auto">Optional</span></div>
                   <div class="conn-card-desc">Anime list sync directly from AniList.</div>
                   <div class="form-row"><label for="anilist-username">Username</label><input type="text" id="anilist-username" placeholder="Your AniList username" autocomplete="off"><div class="hint">Leave empty if anime should come only from SIMKL.</div></div>
                   <div class="form-row manual-oauth"><label for="anilist-client-id">Client ID <span style="font-size:11px;color:var(--z600);font-weight:400">Optional</span></label><input type="text" id="anilist-client-id" placeholder="From anilist.co/settings/developer" autocomplete="off"></div>
@@ -1785,7 +1919,7 @@
                   <div class="connection-health" id="connection-health-anilist"><div class="connection-health-copy"><strong>Not checked</strong><span>Test this saved connection.</span></div><button class="btn btn-sm" type="button" onclick="testConnections('anilist')">Test</button></div>
                 </div>
                 <div class="conn-card form-section" id="connection-card-mdblist">
-                  <div class="conn-card-title"><span class="dot" id="dot-mdblist"></span> MDBList <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:auto">Optional</span></div>
+                  <div class="conn-card-title"><img class="service-logo" src="/static/services/mdblist.png" width="36" height="36" alt=""><span class="dot" id="dot-mdblist"></span> MDBList <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:auto">Optional</span></div>
                   <div class="conn-card-desc">Your MDBList lists, watchlist, collection and watch history. An API key is enough to read; connect with OAuth to also write back to MDBList.</div>
                   <div class="form-row"><label for="mdblist-api-key">API Key</label><input type="password" id="mdblist-api-key" placeholder="From mdblist.com settings" autocomplete="off"><div class="hint"><a href="https://mdblist.com/" target="_blank" rel="noopener">Open MDBList</a> and copy the API key from settings.</div></div>
                   <div class="form-row manual-oauth"><label for="mdblist-client-id">Client ID</label><input type="text" id="mdblist-client-id" placeholder="From mdblist.com/developer" autocomplete="off"><div class="hint">Create an app at <a href="https://mdblist.com/developer/" target="_blank" rel="noopener">mdblist.com/developer</a> to sync <em>into</em> MDBList.</div></div>
@@ -1805,6 +1939,18 @@
                   <div class="connection-health" id="connection-health-mdblist"><div class="connection-health-copy"><strong>Not checked</strong><span>Test this saved connection.</span></div><button class="btn btn-sm" type="button" onclick="testConnections('mdblist')">Test</button></div>
                 </div>
               </div>
+<section class="rewatch-settings form-section" aria-labelledby="rewatch-heading">
+                <div class="settings-group-title" id="rewatch-heading">Rewatch preferences</div>
+                <p class="settings-page-desc">Choose which destinations receive repeat viewings. Off by default. Your first viewing still syncs; existing rewatches are preserved. Save connections to apply these preferences.</p>
+                <div class="rewatch-list"><label class="rewatch-row" for="opt-rewatches-trakt"><span class="rewatch-brand"><img src="/static/services/trakt.svg" width="28" height="28" alt=""><span><strong>Trakt</strong><span class="rewatch-description">Sync additional, dated movie and episode plays to Trakt.</span></span></span><input type="checkbox" id="opt-rewatches-trakt" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
+<label class="rewatch-row" for="opt-rewatches-pmdb"><span class="rewatch-brand"><img src="/static/services/pmdb.svg" width="28" height="28" alt=""><span><strong>PublicMetaDB</strong><span class="rewatch-description">Sync additional, dated movie and episode plays to PublicMetaDB.</span></span></span><input type="checkbox" id="opt-rewatches-pmdb" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
+<label class="rewatch-row" for="opt-rewatches-anilist"><span class="rewatch-brand"><img src="/static/services/anilist.png" width="28" height="28" alt=""><span><strong>AniList</strong><span class="rewatch-description">Update the repeat counter only when the history proves another complete viewing of every episode. Dates and individual rewatch events cannot be exported from AniList.</span></span></span><input type="checkbox" id="opt-rewatches-anilist" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
+<label class="rewatch-row" for="opt-rewatches-mdblist"><span class="rewatch-brand"><img src="/static/services/mdblist.png" width="28" height="28" alt=""><span><strong>MDBList</strong><span class="rewatch-description">Sync dated movie and episode plays. MDBList merges viewings less than 12 hours apart.</span></span></span><input type="checkbox" id="opt-rewatches-mdblist" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
+
+</div>
+                <p class="hint">SIMKL synchronizes watched state through its current integration, so it does not receive extra play records. TMDB supplies metadata and posters.</p>
+              </section>
+              <div class="connections-save"><span>Account details and rewatch preferences are saved to this profile.</span><button class="btn btn-primary" type="button" onclick="saveProfile()">Save connections</button></div>
             </div>
 
             <!-- DANGER ZONE TAB -->
@@ -1997,7 +2143,7 @@
                 <div class="pipeline-body">
                   <div class="settings-group form-section">
                     <div class="settings-group-title">Every route has its own schedule</div>
-                    <div class="settings-group-desc">A route defines its source, destination, content, removal behavior, and automatic frequency together. PublicMetaDB, SIMKL, Trakt, AniList, MDBList, and the local Library are treated by capability rather than as a fixed hub.</div>
+                    <div class="settings-group-desc">A route defines its source, destination, content, removal behavior, and automatic frequency together. Only direct connections between PublicMetaDB, SIMKL, Trakt, AniList and MDBList are offered.</div>
                     <div class="route-schedule-list" id="route-schedule-list"><div class="empty">Loading route schedules...</div></div>
                     <div class="actions-bar"><button class="btn btn-sm" type="button" onclick="switchView('list-sync')">Configure routes</button></div>
                   </div>
@@ -2017,9 +2163,9 @@
                     <button class="btn btn-sm" type="button" onclick="switchView('list-sync')">Configure history routes</button>
                   </div>
                   <div class="settings-group form-section">
-                    <div class="settings-group-title">Resume Progress</div>
-                    <div class="settings-group-desc">Resume progress is a normal route category wherever both ends expose compatible playback APIs. PublicMetaDB, Trakt, SIMKL, MDBList, and Library can send and receive it.</div>
-                    <button class="btn btn-sm" type="button" onclick="switchView('list-sync')">Configure resume routes</button>
+                    <div class="settings-group-title">Custom Lists</div>
+                    <div class="settings-group-desc">Named lists have their own source, destination and schedule in Lists. Two-way sync is available for compatible writable lists.</div>
+                    <button class="btn btn-sm" type="button" onclick="switchView('lists')">Configure list routes</button>
                   </div>
                 </div>
               </div>
@@ -2065,9 +2211,9 @@
               <div class="settings-group form-section"><div class="settings-group-title">Synchronization state</div><div class="desc">Clears cursors, list fingerprints and pair ownership state. Connections remain; the next run rebuilds state.</div><button class="btn btn-sm" type="button" onclick="runDataAction('reset-sync-state','Reset synchronization state?','The next synchronization will rebuild all derived state.')">Reset sync state</button></div>
               <div class="settings-group form-section"><div class="settings-group-title">Mappings</div><div class="desc">Automatic resolution caches can be rebuilt independently. Manually confirmed mappings are preserved unless you explicitly choose to remove them.</div><div class="actions-bar"><button class="btn btn-sm" type="button" onclick="clearMappingData(false)">Delete automatic cache</button><button class="btn btn-sm btn-danger" type="button" onclick="clearMappingData(true)">Delete cache and manual mappings</button></div></div>
               <div class="settings-group form-section"><div class="settings-group-title">Connections</div><div class="desc">Disconnect SIMKL, Trakt, AniList and MDBList. PublicMetaDB destination and TMDB metadata settings remain.</div><button class="btn btn-sm btn-danger" type="button" onclick="runDataAction('disconnect-sources','Disconnect all source providers?','PublicMetaDB remains configured.')">Disconnect all providers</button></div>
-              <div class="settings-group form-section"><div class="settings-group-title">Local Library</div><div class="desc">Empties SyncMeta's own copy of your titles, watch history and resume points. Nothing is deleted on SIMKL, Trakt, AniList, MDBList or PublicMetaDB. Routes that use the Library start over: the next run may add, but will not remove anything until it has completed once.</div><button class="btn btn-sm btn-danger" type="button" onclick="clearLibrary()">Clear Library</button></div>
+
               <div class="settings-group form-section"><div class="settings-group-title">PublicMetaDB data</div><div class="desc">Removes every title from your PublicMetaDB Watchlist. The Watchlist itself and your other PublicMetaDB lists remain intact.</div><button class="btn btn-sm btn-danger" id="btn-clear-pmdb-watchlist" type="button" onclick="clearPmdbWatchlist()">Clear PMDB Watchlist</button><div class="desc">Deletes lists managed by SyncMeta. It does not delete media from PublicMetaDB itself and cannot be automatically restored.</div><button class="btn btn-sm btn-danger" type="button" onclick="runDataAction('delete-pmdb-lists','Delete managed PublicMetaDB lists?','This cannot be undone.')">Delete PublicMetaDB lists</button></div>
-              <div class="settings-group danger-zone form-section"><div class="settings-group-title">Profile</div><div class="settings-group-desc">Permanently deletes this profile, saved credentials, sync history, mappings and local Library data.</div><button class="btn btn-danger" type="button" onclick="deleteProfileData()">Delete User Records</button></div>
+              <div class="settings-group danger-zone form-section"><div class="settings-group-title">Profile</div><div class="settings-group-desc">Permanently deletes this profile, saved credentials, sync history and mappings.</div><button class="btn btn-danger" type="button" onclick="deleteProfileData()">Delete User Records</button></div>
             </div>
 
 
@@ -2087,7 +2233,7 @@
               <div class="settings-group form-section">
                 <div class="settings-group-title">Project</div>
                 <div class="desc">SyncMeta is open source. Issues and pull requests are welcome.</div>
-                <div class="actions-bar"><a class="btn btn-sm" href="https://github.com/Febsho/SyncMeta-for-PublicMetaDB" target="_blank" rel="noopener">Open on GitHub</a></div>
+                <div class="actions-bar"><a class="btn btn-sm" href="https://github.com/Febsho/SyncMeta" target="_blank" rel="noopener">Open on GitHub</a></div>
               </div>
             </div>
 
@@ -2747,7 +2893,7 @@
       next.disabled = false;
 
       if (onboardingStep === 1) {
-        body.innerHTML = `<h3>Where should your media be synchronized?</h3><p class="onboarding-lead">PublicMetaDB is checked against the real service before setup continues.</p><div class="onboarding-destination"><div class="onboarding-destination-title"><span class="provider-mark" style="--provider-color:#34d399">PM</span>PublicMetaDB</div><div class="form-row"><label for="onboarding-pmdb-key">API Key</label><input type="password" id="onboarding-pmdb-key" placeholder="${hasSavedSecret('pmdb', 'api_key_saved') ? 'Stored key — leave blank to re-check it' : 'pm-…'}" autocomplete="off"></div>${sessionProfileId ? '' : '<div class="form-row"><label for="onboarding-password">Profile Password</label><input type="password" id="onboarding-password" placeholder="Required to secure this profile" autocomplete="new-password"></div>'}<div class="onboarding-error" id="onboarding-error"></div></div>`;
+        body.innerHTML = `<h3>Where should your media be synchronized?</h3><p class="onboarding-lead">PublicMetaDB is checked against the real service before setup continues.</p><div class="onboarding-destination"><div class="onboarding-destination-title"><span class="provider-mark" style="--provider-color:#adadad">PM</span>PublicMetaDB</div><div class="form-row"><label for="onboarding-pmdb-key">API Key</label><input type="password" id="onboarding-pmdb-key" placeholder="${hasSavedSecret('pmdb', 'api_key_saved') ? 'Stored key — leave blank to re-check it' : 'pm-…'}" autocomplete="off"></div>${sessionProfileId ? '' : '<div class="form-row"><label for="onboarding-password">Profile Password</label><input type="password" id="onboarding-password" placeholder="Required to secure this profile" autocomplete="new-password"></div>'}<div class="onboarding-error" id="onboarding-error"></div></div>`;
       } else if (onboardingStep === 2) {
         body.innerHTML = '<h3>Choose any sources</h3><p class="onboarding-lead">One source is enough. These are the same connection cards and real health checks used in Settings.</p><div class="onboarding-provider-grid" id="onboarding-provider-cards"></div><div class="onboarding-error" id="onboarding-error"></div>';
         const host = el('onboarding-provider-cards');
@@ -3207,6 +3353,7 @@
         trakt_personal_visibility: el('opt-trakt-personal-visibility').value,
         trakt_public_visibility: el('opt-trakt-public-visibility').value,
         mdblist_visibility: el('opt-mdblist-visibility').value,
+        sync_rewatches: Object.fromEntries(['trakt', 'pmdb', 'anilist', 'mdblist'].map(key => [key, el('opt-rewatches-' + key).checked])),
         onboarding_completed: onboardingCompleted,
         media_types: ['shows', 'movies', 'anime'],
       };
@@ -3265,6 +3412,9 @@
       const pmdb = creds && creds.pmdb ? creds.pmdb : {};
       const tmdb = creds && creds.tmdb ? creds.tmdb : {};
       const options = opts || {};
+      ['trakt', 'pmdb', 'anilist', 'mdblist'].forEach(key => {
+        el('opt-rewatches-' + key).checked = (options.sync_rewatches || {})[key] === true;
+      });
 
       sessionProfileId = meta.profile_id || '';
       secretState = {
@@ -3443,12 +3593,12 @@
     const CONNECTION_FIELDS = { pmdb: 'pmdb-api-key', tmdb: 'tmdb-api-key', simkl: 'simkl-client-id', trakt: 'trakt-client-id', anilist: 'anilist-username', mdblist: 'mdblist-api-key' };
 
     const CONNECTION_CARD_META = {
-      pmdb: { short: 'PM', color: '#34d399', description: 'Destination for synchronized lists, watch history and resume progress. It can also participate in compatible provider routes.' },
-      simkl: { short: 'SK', color: '#fbbf24', description: 'Synchronize lists, watchlists, watch history and resume progress for movies, TV shows and anime.' },
-      trakt: { short: 'TK', color: '#ef4444', description: 'Synchronize watchlists, collections, custom lists, watch history and resume progress.' },
-      anilist: { short: 'AL', color: '#7c6df7', description: 'Synchronize planning, watching and completed anime from a public or authenticated AniList account.' },
-      mdblist: { short: 'MD', color: '#38bdf8', description: 'Read MDBList lists with an API key, or connect with OAuth to synchronize in both directions.' },
-      tmdb: { short: 'TM', color: '#0ea5e9', description: 'Enriches Library titles and posters. TMDB is not a synchronization provider.' },
+      pmdb: { short: 'PM', color: '#adadad', description: 'Destination for synchronized lists, watch history and resume progress. It can also participate in compatible provider routes.' },
+      simkl: { short: 'SK', color: '#c1c1c1', description: 'Synchronize lists, watchlists, watch history and resume progress for movies, TV shows and anime.' },
+      trakt: { short: 'TK', color: '#686868', description: 'Synchronize watchlists, collections, custom lists, watch history and resume progress.' },
+      anilist: { short: 'AL', color: '#7a7a7a', description: 'Synchronize planning, watching and completed anime from a public or authenticated AniList account.' },
+      mdblist: { short: 'MD', color: '#a5a5a5', description: 'Read MDBList lists with an API key, or connect with OAuth to synchronize in both directions.' },
+      tmdb: { short: 'TM', color: '#8a8a8a', description: 'Enriches Library titles and posters. TMDB is not a synchronization provider.' },
     };
     let connectionCheckingProvider = '';
 
@@ -3491,7 +3641,7 @@
 
         const main = document.createElement('div');
         main.className = 'provider-card-main';
-        main.innerHTML = `<div class="provider-card-header"><div class="provider-card-identity"><span class="provider-mark">${meta.short}</span><div><div class="conn-card-title"><span class="dot" id="dot-${provider}"></span>${esc(CONNECTION_LABELS[provider])}</div><p class="conn-card-desc">${esc(meta.description)}</p></div></div><span class="provider-status" id="provider-status-${provider}" data-status="checking">Loading…</span></div><div class="provider-summary"><div class="provider-capabilities" id="provider-capabilities-${provider}"><span class="connection-skeleton" style="width:180px"></span></div><div class="provider-checked" id="provider-checked-${provider}"></div></div>`;
+        main.innerHTML = `<div class="provider-card-header"><div class="provider-card-identity"><span class="provider-mark"><img class="service-logo" src="/static/services/${provider}.${['pmdb', 'trakt', 'simkl'].includes(provider) ? 'svg' : 'png'}" width="36" height="36" alt=""></span><div><div class="conn-card-title"><span class="dot" id="dot-${provider}"></span>${esc(CONNECTION_LABELS[provider])}</div><p class="conn-card-desc">${esc(meta.description)}</p></div></div><span class="provider-status" id="provider-status-${provider}" data-status="checking">Loading…</span></div><div class="provider-summary"><div class="provider-capabilities" id="provider-capabilities-${provider}"><span class="connection-skeleton" style="width:180px"></span></div><div class="provider-checked" id="provider-checked-${provider}"></div></div>`;
 
         const footer = health || document.createElement('div');
         footer.id = `connection-health-${provider}`;
@@ -3943,7 +4093,7 @@
     // The top-level destinations. Everything the old six-view nav offered
     // still exists — it moved into one of these, and the aliases below keep old
     // deep links and in-app calls working.
-    const VIEW_IDS = ['overview', 'list-sync', 'lists', 'activity', 'library', 'issues', 'settings'];
+    const VIEW_IDS = ['overview', 'list-sync', 'lists', 'activity', 'issues', 'settings'];
     const VIEW_ALIASES = {
       dashboard: 'overview',
       'sync-now': 'overview',
@@ -3963,6 +4113,7 @@
     let currentView = 'overview';
 
     function switchView(name) {
+      if (name === 'library') name = 'list-sync';
       const requested = name;
       const target = VIEW_IDS.includes(name) ? name : (VIEW_ALIASES[name] || 'overview');
       currentView = target;
@@ -4084,81 +4235,141 @@
       }
     }
 
+    let listEditorState = {};
     async function openListSyncEditor() {
       const editor = el('list-sync-editor');
       if (!editor) return;
       editor.style.display = '';
-      editor.innerHTML = '<div class="catalog-note">Loading available collections and destination lists...</div>';
+      editor.innerHTML = '<div class="list-editor"><span class="spinner"></span> Loading your custom lists…</div>';
       try {
         const result = await apiPost('/api/profile/list-sync/capabilities', {});
-        if (!result.ok) throw new Error(formatApiError(result.data, 'Could not load List Sync capabilities.'));
+        if (!result.ok) throw new Error(formatApiError(result.data, 'Could not load custom lists.'));
         const sources = result.data.sources || [];
         const destinations = result.data.destinations || [];
-        const notices = (result.data.notices || []).map(row => `<div class="catalog-note">${esc(row.message || '')}</div>`).join('');
-        if (!sources.length || !destinations.length) {
-          editor.innerHTML = notices + '<div class="catalog-note">Connect the source provider and add PMDB, MDBList, or Trakt write access before creating a route.</div>';
-          return;
+        const creators = result.data.creatable || [];
+        const sourceProviders = [...new Set(sources.map(row => row.provider))];
+        const targetProviders = [...new Set([...destinations.map(row => row.provider), ...creators.map(row => row.provider)])];
+        const options = keys => keys.map(key => `<option value="${escAttr(key)}">${esc(providerLabel(key))}</option>`).join('');
+        const notices = (result.data.notices || []).map(row => `<div class="list-editor-notice">${esc(providerLabel(row.provider))}: ${esc(row.message)}</div>`).join('');
+        editor.innerHTML = `<div class="list-editor">
+          <div class="list-editor-head"><div><h2>Connect two custom lists</h2><p>Membership only. Watch dates and account statuses stay in Sync.</p></div><button class="btn btn-sm" id="list-editor-cancel" type="button">Cancel</button></div>
+          ${notices}
+          ${!sources.length ? '<div class="list-editor-notice">No custom source lists found. Connect a service or create a list there first. SIMKL requires PRO/VIP and AUTH V2.</div>' : ''}
+          <div class="list-flow-grid">
+            <div><label class="list-field"><span>1 · Source service</span><select id="list-source-provider"><option value="">Choose a service</option>${options(sourceProviders)}</select></label>
+              <label class="list-field"><span>Find a list</span><input type="search" id="list-source-search" placeholder="Search your custom lists…" autocomplete="off"></label>
+              <label class="list-field"><span>Source list</span><select id="list-sync-source" size="5" aria-label="Source custom list"></select></label></div>
+            <div class="list-flow-arrow" aria-hidden="true">→</div>
+            <div><label class="list-field"><span>2 · Destination service</span><select id="list-destination-provider"><option value="">Choose a service</option>${options(targetProviders)}</select></label>
+              <label class="list-field"><span>Destination list</span><select id="list-sync-destination" aria-label="Destination custom list"></select></label>
+              <button class="btn btn-sm" type="button" id="list-new-toggle">Create a destination list</button>
+              <div class="list-create-inline" id="list-new-form" hidden>
+                <label class="list-field"><span>List name</span><input id="list-new-name" placeholder="Weekend Movies" maxlength="100"></label>
+                <label class="list-field" id="list-new-media-field"><span>SIMKL media type</span><select id="list-new-media"><option value="movies">Movies</option><option value="tv">TV shows</option><option value="anime">Anime</option></select></label>
+                <label class="list-field"><span>Visibility</span><select id="list-new-privacy"><option value="private">Private</option><option value="public">Public</option></select></label>
+                <button class="btn btn-sm" type="button" id="list-new-create">Create list</button>
+              </div>
+            </div>
+          </div>
+          <div class="list-settings-grid">
+            <label class="list-field"><span>3 · Behavior</span><select id="list-sync-mode"><option value="add_only">Add new items only</option><option value="managed_sync">Sync managed additions and removals</option><option value="snapshot_once">Copy once</option><option value="two_way">Two-way membership sync</option></select></label>
+            <label class="list-field"><span>Schedule</span><select id="list-sync-interval"><option value="0">Manual</option><option value="43200">Every 12 hours</option><option value="86400">Daily</option></select></label>
+            <label class="list-field"><span>Route name · optional</span><input id="list-sync-name" placeholder="Automatically named"></label>
+          </div>
+          <div id="list-sync-mode-note" class="list-route-summary"></div>
+          <div class="list-editor-foot"><div class="list-route-summary" id="list-sync-summary" role="status">Choose your source and destination lists.</div><button class="btn btn-primary" type="button" id="btn-list-sync-create-submit" disabled>Create list route</button></div>
+          <div class="list-editor-error" id="list-sync-error" role="alert"></div>
+        </div>`;
+        const sourceNode = el('list-sync-source');
+        const destinationNode = el('list-sync-destination');
+        const sourceProvider = el('list-source-provider');
+        const destinationProvider = el('list-destination-provider');
+        const modeNode = el('list-sync-mode');
+        const submit = el('btn-list-sync-create-submit');
+        function remember() {
+          listEditorState = {sourceProvider:sourceProvider.value, destinationProvider:destinationProvider.value,
+            source:sourceNode.value, destination:destinationNode.value, name:el('list-sync-name').value,
+            mode:modeNode.value, interval:el('list-sync-interval').value};
         }
-        const sourceOption = row => `<option value="${escAttr(`${row.provider}|${row.id}`)}">${esc(providerLabel(row.provider))} · ${row.group === 'SIMKL Custom Lists' ? 'Custom List (read-only) · ' : ''}${esc(row.display_name)}</option>`;
-        const destinationOption = row => `<option value="${escAttr(`${row.provider}|${row.id}`)}">${esc(providerLabel(row.provider))} · ${esc(row.display_name)}</option>`;
-        editor.innerHTML = notices + `<div class="pair-sec-title">Create List Sync route</div>
-          <div class="pair-opt-grid"><label class="pair-flow-end"><span>Name</span><input class="pair-card-name" id="list-sync-name" placeholder="Weekend Movies"></label>
-          <label class="pair-flow-end"><span>Source collection</span><select id="list-sync-source">${sources.map(sourceOption).join('')}</select><button class="btn btn-sm" type="button" id="btn-list-sync-public-anilist">Import public AniList list</button></label>
-          <label class="pair-flow-end"><span>Destination list</span><select id="list-sync-destination">${destinations.map(destinationOption).join('')}</select><button class="btn btn-sm" type="button" id="btn-list-sync-new-destination">Create destination list</button></label>
-          <label class="pair-flow-end"><span>Behavior</span><select id="list-sync-mode"><option value="add_only">Add new items only</option><option value="managed_sync" selected>Keep managed items synchronized</option><option value="snapshot_once">Snapshot once</option><option value="two_way">Two-way static sync</option></select></label>
-          <label class="pair-flow-end"><span>Schedule</span><select id="list-sync-interval"><option value="0">Manual only</option><option value="43200">Every 12 hours</option><option value="86400">Daily</option></select></label></div>
-          <div class="pair-card-foot"><button class="btn btn-primary btn-sm" type="button" id="btn-list-sync-create-submit">Create Route</button><button class="btn btn-sm" type="button" id="btn-list-sync-create-cancel">Cancel</button></div>`;
-        el('btn-list-sync-create-cancel').addEventListener('click', () => { editor.style.display = 'none'; editor.innerHTML = ''; });
-        el('btn-list-sync-public-anilist').addEventListener('click', async () => {
-          const username = window.prompt('Public AniList username');
-          if (!username || !username.trim()) return;
-          const button = el('btn-list-sync-public-anilist'); button.disabled = true;
+        function updateSummary() {
+          const source = sources.find(row => `${row.provider}|${row.id}` === sourceNode.value);
+          const destination = destinations.find(row => `${row.provider}|${row.id}` === destinationNode.value);
+          const canTwoWay = !!(source && destination && source.static && source.supportsTwoWay && destination.supportsTwoWay);
+          modeNode.querySelector('[value="two_way"]').disabled = !canTwoWay;
+          if (!canTwoWay && modeNode.value === 'two_way') modeNode.value = 'add_only';
+          const simkl = sourceProvider.value === 'simkl' || destinationProvider.value === 'simkl';
+          const twelve = el('list-sync-interval').querySelector('[value="43200"]');
+          twelve.disabled = simkl;
+          if (simkl && el('list-sync-interval').value === '43200') el('list-sync-interval').value = '86400';
+          if (modeNode.value === 'snapshot_once') { el('list-sync-interval').value = '0'; el('list-sync-interval').disabled = true; }
+          else el('list-sync-interval').disabled = false;
+          el('list-new-toggle').disabled = !creators.some(row => row.provider === destinationProvider.value);
+          el('list-new-media-field').hidden = destinationProvider.value !== 'simkl';
+          Array.from(destinationProvider.options).forEach(option => { option.disabled = !!option.value && option.value === sourceProvider.value; });
+          const valid = source && destination && source.provider !== destination.provider;
+          submit.disabled = !valid;
+          const notes = {add_only:'Adds missing titles. Existing destination titles stay in place.',managed_sync:'Removes only titles previously added by this route. Manual destination additions are preserved.',snapshot_once:'Copies missing titles once, then stops.',two_way:'Both lists contribute additions. Only managed removals propagate.'};
+          el('list-sync-mode-note').textContent = notes[modeNode.value] + (!canTwoWay ? ' Two-way requires two writable static lists.' : '') + (simkl ? ' SIMKL background list sync runs at most daily.' : '');
+          el('list-sync-summary').textContent = valid ? `${providerLabel(source.provider)} · ${source.display_name} ${modeNode.value === 'two_way' ? '↔' : '→'} ${providerLabel(destination.provider)} · ${destination.display_name}` : 'Choose a source list and a destination on another service.';
+          remember();
+        }
+        function renderSourceLists() {
+          const previous = sourceNode.value || listEditorState.source;
+          const search = el('list-source-search').value.toLowerCase().trim();
+          const rows = sources.filter(row => row.provider === sourceProvider.value && (!search || row.display_name.toLowerCase().includes(search)));
+          sourceNode.innerHTML = rows.length ? rows.map(row => `<option value="${escAttr(`${row.provider}|${row.id}`)}">${esc(row.display_name)}${row.dynamic ? ' · automatic' : row.writable ? '' : ' · read only'}</option>`).join('') : '<option value="">No matching custom lists</option>';
+          if (rows.some(row => `${row.provider}|${row.id}` === previous)) sourceNode.value = previous;
+          else if (rows.length === 1) sourceNode.value = `${rows[0].provider}|${rows[0].id}`;
+          if (sourceProvider.value && destinationProvider.value === sourceProvider.value) destinationProvider.value = targetProviders.find(key => key !== sourceProvider.value) || '';
+          renderDestinationLists();
+        }
+        function renderDestinationLists() {
+          const previous = destinationNode.value || listEditorState.destination;
+          const rows = destinations.filter(row => row.provider === destinationProvider.value);
+          destinationNode.innerHTML = '<option value="">Choose an existing list</option>' + rows.map(row => `<option value="${escAttr(`${row.provider}|${row.id}`)}">${esc(row.display_name)}${row.media_type ? ' · '+esc(row.media_type) : ''}</option>`).join('');
+          if (rows.some(row => `${row.provider}|${row.id}` === previous)) destinationNode.value = previous;
+          updateSummary();
+        }
+        sourceProvider.value = listEditorState.sourceProvider || '';
+        destinationProvider.value = listEditorState.destinationProvider || '';
+        el('list-sync-name').value = listEditorState.name || '';
+        modeNode.value = listEditorState.mode || 'add_only';
+        el('list-sync-interval').value = listEditorState.interval || '0';
+        sourceProvider.addEventListener('change',renderSourceLists);
+        el('list-source-search').addEventListener('input',renderSourceLists);
+        destinationProvider.addEventListener('change',renderDestinationLists);
+        [sourceNode,destinationNode,modeNode,el('list-sync-interval')].forEach(node=>node.addEventListener('change',updateSummary));
+        el('list-sync-name').addEventListener('input',remember);
+        el('list-editor-cancel').addEventListener('click',()=>{editor.style.display='none';editor.innerHTML='';listEditorState={};});
+        el('list-new-toggle').addEventListener('click',()=>{el('list-new-form').hidden=!el('list-new-form').hidden;});
+        el('list-new-create').addEventListener('click',async()=>{
+          const button=el('list-new-create');const name=el('list-new-name').value.trim();
+          if (!name) {el('list-new-name').focus();return;}
+          button.disabled=true;button.textContent='Creating…';el('list-sync-error').textContent='';
           try {
-            const publicLists = await apiPost('/api/profile/list-sync/anilist/public', { username: username.trim() });
-            if (!publicLists.ok) throw new Error(formatApiError(publicLists.data, 'Could not load public AniList lists.'));
-            const rows = publicLists.data.sources || [];
-            const select = el('list-sync-source');
-            rows.forEach(row => { select.insertAdjacentHTML('beforeend', sourceOption(row)); });
-            if (rows.length) select.value = `${rows[0].provider}|${rows[0].id}`;
-          } catch (error) { showToast(error.message || 'Could not load public AniList lists.', true, false); }
-          finally { button.disabled = false; }
-        });
-        el('btn-list-sync-new-destination').addEventListener('click', async () => {
-          const provider = el('list-sync-destination').value.split('|', 1)[0];
-          const name = window.prompt(`New ${providerLabel(provider)} list name`);
-          if (!name || !name.trim()) return;
-          const button = el('btn-list-sync-new-destination');
-          button.disabled = true;
-          try {
-            const created = await apiPost('/api/profile/list-sync/destinations/create', { provider, name: name.trim() });
-            if (!created.ok) throw new Error(formatApiError(created.data, 'Could not create destination list.'));
+            remember();
+            const response=await apiPost('/api/profile/list-sync/destinations/create',{provider:destinationProvider.value,name,media_type:el('list-new-media').value,visibility:el('list-new-privacy').value});
+            if (!response.ok) throw new Error(formatApiError(response.data,'Could not create list.'));
+            const created=response.data.list || response.data.destination || response.data;
+            listEditorState.destination=`${destinationProvider.value}|${(created.key || created.id)}`;
             await openListSyncEditor();
-            showToast('Destination list created.', false, true);
-          } catch (error) { showToast(error.message || 'Could not create destination list.', true, false); }
-          finally { if (button) button.disabled = false; }
+          } catch(error){el('list-sync-error').textContent=error.message;button.disabled=false;button.textContent='Create list';}
         });
-        el('btn-list-sync-create-submit').addEventListener('click', async () => {
-          const [sourceProvider, sourceId] = el('list-sync-source').value.split('|', 2);
-          const [destinationProvider, destinationId] = el('list-sync-destination').value.split('|', 2);
-          const interval = Number(el('list-sync-interval').value || 0);
-          const button = el('btn-list-sync-create-submit');
-          button.disabled = true; button.textContent = 'Creating...';
+        submit.addEventListener('click',async()=>{
+          updateSummary();if (submit.disabled) return;
+          submit.disabled=true;submit.textContent='Creating…';el('list-sync-error').textContent='';
           try {
-            const created = await apiPost('/api/profile/list-sync/create', {
-              name: el('list-sync-name').value.trim(), source: { provider: sourceProvider, id: sourceId },
-              destination: { provider: destinationProvider, id: destinationId }, mode: el('list-sync-mode').value,
-              auto_sync: interval > 0, interval_seconds: interval || 43200,
-            });
-            if (!created.ok) throw new Error(formatApiError(created.data, 'Could not create List Sync route.'));
-            editor.style.display = 'none'; editor.innerHTML = '';
-            showToast('List Sync route created.', false, true);
-            await fetchListSyncRoutes(); await fetchPairs(); _forceStatusRefresh();
-          } catch (error) {
-            showToast(error.message || 'Could not create List Sync route.', true, false);
-          } finally { button.disabled = false; button.textContent = 'Create Route'; }
+            const [sp,si]=sourceNode.value.split('|');const [dp,di]=destinationNode.value.split('|');
+            const interval=Number(el('list-sync-interval').value);
+            const response=await apiPost('/api/profile/list-sync/create',{name:el('list-sync-name').value.trim(),source:{provider:sp,id:si},destination:{provider:dp,id:di},mode:modeNode.value,auto_sync:interval>0,interval_seconds:interval||43200});
+            if (!response.ok) throw new Error(formatApiError(response.data,'Could not create route.'));
+            listEditorState={};editor.style.display='none';editor.innerHTML='';
+            await fetchListSyncRoutes();await fetchPairs();_forceStatusRefresh();showToast('Custom list route created.',false,true);
+          } catch(error){el('list-sync-error').textContent=error.message;submit.disabled=false;submit.textContent='Create list route';}
         });
-      } catch (error) {
-        editor.innerHTML = `<div class="catalog-note" style="color:var(--red)">${esc(error.message || 'Could not load List Sync capabilities.')}</div>`;
+        renderSourceLists();
+      } catch(error) {
+        editor.innerHTML=`<div class="list-editor"><div class="list-editor-notice">${esc(error.message || 'Could not load custom lists.')}</div><button class="btn" type="button" onclick="openListSyncEditor()">Retry</button></div>`;
       }
     }
 
@@ -4647,7 +4858,7 @@
       const options = ((profile && profile.options) || {});
       const listRouteIds = new Set((options.list_sync_routes || [])
         .map(route => route && (route.pair_id || route.id)).filter(Boolean));
-      const rawPairs = (options.sync_pairs || []).filter(pair => !listRouteIds.has(pair.pair_id));
+      const rawPairs = (options.sync_pairs || []).filter(pair => !listRouteIds.has(pair.pair_id) && pair.source !== 'library' && pair.target !== 'library');
       const schedule = (profile && profile.pair_sync_schedule) || {};
       const pairs = rawPairs.map(pair => {
         const scheduled = schedule[pair.pair_id];
@@ -8894,13 +9105,13 @@
     // is an accent for the node's own glyph only — the surrounding UI stays
     // greyscale, so a five-service graph does not turn the page into a rainbow.
     const PROVIDER_BRAND = {
-      pmdb:    { label: 'PublicMetaDB', color: '#34d399', short: 'PM' },
-      library: { label: 'Library',      color: '#a1a1aa', short: 'LB' },
-      simkl:   { label: 'SIMKL',        color: '#fbbf24', short: 'SK' },
-      trakt:   { label: 'Trakt',        color: '#ef4444', short: 'TK' },
-      anilist: { label: 'AniList',      color: '#7c6df7', short: 'AL' },
-      mdblist: { label: 'MDBList',      color: '#38bdf8', short: 'MD' },
-      tmdb:    { label: 'TMDB',         color: '#0ea5e9', short: 'TM' },
+      pmdb:    { label: 'PublicMetaDB', color: '#adadad', short: 'PM' },
+      library: { label: 'Library',      color: '#a2a2a2', short: 'LB' },
+      simkl:   { label: 'SIMKL',        color: '#c1c1c1', short: 'SK' },
+      trakt:   { label: 'Trakt',        color: '#686868', short: 'TK' },
+      anilist: { label: 'AniList',      color: '#7a7a7a', short: 'AL' },
+      mdblist: { label: 'MDBList',      color: '#a5a5a5', short: 'MD' },
+      tmdb:    { label: 'TMDB',         color: '#8a8a8a', short: 'TM' },
     };
     function brand(key) { return PROVIDER_BRAND[key] || { label: pairDashLabel(key), color: 'var(--z400)', short: String(key || '?').slice(0, 2).toUpperCase() }; }
 
@@ -9178,7 +9389,7 @@
 
     function profilePairs(profile) {
       const pairs = ((profile || {}).options || {}).sync_pairs;
-      return Array.isArray(pairs) ? pairs.filter(p => p && p.source && p.target) : [];
+      return Array.isArray(pairs) ? pairs.filter(p => p && p.source && p.target && p.source !== 'library' && p.target !== 'library') : [];
     }
 
     // ✓ Synced / ↻ Syncing / ! Attention / ✕ Failed — per edge, from the pair's
@@ -10467,6 +10678,7 @@
     let searchSeq = 0;
 
     function openSearchDialog() {
+      return; // The retired local-library search has no service-to-service equivalent.
       const overlay = el('search-dialog');
       if (!overlay) return;
       if (!sessionProfileId) { showToast('Sign in to search your synchronized media.', true, false); return; }
@@ -10701,6 +10913,10 @@
     });
     document.querySelectorAll('#view-settings select, #sync-settings select').forEach(select => {
       select.addEventListener('change', scheduleAutoSave);
+    });
+    el('btn-sync-select-compatible').addEventListener('click', () => {
+      document.querySelectorAll('[data-multi-category]:not(:disabled)').forEach(input => { input.checked = true; });
+      updateMultiSyncBuilder();
     });
     const routeScheduleNode = el('route-schedule-list');
     if (routeScheduleNode) routeScheduleNode.addEventListener('change', event => {
@@ -10969,7 +11185,7 @@
 
     function providerLabel(key) {
       const provider = pairsState.providers.find(p => p.key === key);
-      return provider ? provider.label : key;
+      return provider ? provider.label : (CONNECTION_LABELS[key] || key);
     }
 
     function quickSyncSupportedCategories(sourceKey, targetKey) {
@@ -10981,79 +11197,50 @@
       return (pairsState.categories || []).filter(category => reads.has(category.key) && writes.has(category.key));
     }
 
-    // With three or more services connected, routing them through the Library
-    // is fewer routes and fewer provider requests than wiring each pair
-    // directly — N routes instead of N×(N−1), and no loops to reason about.
-    // It is a recommendation, never a migration: existing direct routes keep
-    // working and "Add advanced route" still builds them.
-    function renderHubRecommendation(remoteSourceCount) {
-      const host = el('multi-sync-recommendation');
-      if (!host) return;
-      const connected = (pairsState.providers || [])
-        .filter(provider => provider.configured && provider.key !== 'library');
-      const alreadyHubbed = (pairsState.pairs || []).some(
-        pair => pair.source === 'library' || pair.target === 'library'
-      );
-      if (connected.length < 3 || alreadyHubbed) {
-        host.classList.add('hidden');
-        host.innerHTML = '';
-        return;
-      }
-      const direct = connected.length * (connected.length - 1);
-      host.classList.remove('hidden');
-      host.innerHTML = `
-        <div class="hub-recommendation-title">Recommended: use the Library as the hub</div>
-        <div class="hub-recommendation-copy">
-          You have ${connected.length} services connected. Pointing each of them at the
-          local Library is ${connected.length} two-way routes instead of the ${direct} it
-          would take to wire every pair directly — the Library holds SyncMeta's own
-          copy, so each service is read once per sync rather than once per route, and
-          there are no loops for a deletion to travel around.
-          Direct service-to-service routes still work; add one below.
-        </div>`;
+    function serviceMark(key) {
+      if (!['simkl', 'trakt', 'anilist', 'mdblist', 'pmdb'].includes(key)) return '';
+      const ext = ['simkl', 'trakt', 'pmdb'].includes(key) ? 'svg' : 'png';
+      return `<img class="service-mini" src="/static/services/${key}.${ext}" width="24" height="24" alt="">`;
     }
+
+    const ACCOUNT_CATEGORY_COPY = {
+      watchlist: ['Plan to Watch', 'Saved titles you intend to watch.'],
+      history: ['Watch History', 'Watched movies and individual episodes.'],
+      collection: ['Completed / Collection', 'The service’s completed or collection state.'],
+      dropped: ['Dropped', 'Shows you stopped watching.'],
+    };
 
     function updateMultiSyncBuilder() {
       const targetNode = el('multi-sync-target');
       const sourcesNode = el('multi-sync-sources');
       const categoriesNode = el('multi-sync-categories');
-      const summaryNode = el('multi-sync-summary');
       const addButton = el('btn-multi-sync-add');
       if (!targetNode || !sourcesNode || !categoriesNode) return;
-
       const previousTarget = targetNode.value;
       const previousSources = new Set(Array.from(sourcesNode.querySelectorAll('input:checked')).map(node => node.value));
       const previousCategories = new Set(Array.from(categoriesNode.querySelectorAll('input:checked')).map(node => node.value));
-      const targets = (pairsState.providers || []).filter(provider => provider.configured && (provider.writes || []).length);
-      targetNode.innerHTML = targets.map(provider => `<option value="${escAttr(provider.key)}">${esc(provider.label)}</option>`).join('');
-      const preferredTarget = targets.some(provider => provider.key === previousTarget)
-        ? previousTarget
-        : (targets.find(provider => provider.key === 'library') || targets[0] || {}).key;
-      targetNode.value = preferredTarget || '';
-
-      const sources = (pairsState.providers || []).filter(provider => provider.configured && provider.key !== targetNode.value && (provider.reads || []).length);
+      const providers = (pairsState.providers || []).filter(provider => provider.configured && provider.key !== 'library');
+      const targets = providers.filter(provider => (provider.writes || []).some(key => ACCOUNT_CATEGORY_COPY[key]));
+      targetNode.innerHTML = targets.length ? targets.map(provider => `<option value="${escAttr(provider.key)}">${esc(provider.label)}</option>`).join('') : '<option value="">Connect a writable service first</option>';
+      targetNode.value = targets.some(p => p.key === previousTarget) ? previousTarget : (targets.find(p => p.key === 'pmdb') || targets[0] || {}).key || '';
+      const sources = providers.filter(provider => provider.key !== targetNode.value && (provider.reads || []).length);
       sourcesNode.innerHTML = sources.length ? sources.map(provider => {
         const supported = quickSyncSupportedCategories(provider.key, targetNode.value);
-        const disabled = !supported.length;
-        return `<label class="sync-choice" title="${disabled ? 'No compatible content types for this destination' : ''}"><input type="checkbox" value="${escAttr(provider.key)}" data-multi-source ${previousSources.has(provider.key) ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span>${esc(provider.label)}</span></label>`;
-      }).join('') : '<span class="catalog-note">Connect another readable service first.</span>';
-
-      const selectedSources = Array.from(sourcesNode.querySelectorAll('input:checked')).map(node => node.value);
-      const supportedKeys = new Set();
-      selectedSources.forEach(source => quickSyncSupportedCategories(source, targetNode.value).forEach(category => supportedKeys.add(category.key)));
-      categoriesNode.innerHTML = (pairsState.categories || []).map(category => {
-        const supported = supportedKeys.has(category.key);
-        const checked = supported && (previousCategories.size ? previousCategories.has(category.key) : category.key === 'watchlist');
-        return `<label class="sync-choice"><input type="checkbox" value="${escAttr(category.key)}" data-multi-category ${checked ? 'checked' : ''} ${supported ? '' : 'disabled'}><span>${esc(category.label)}</span></label>`;
+        return `<label class="sync-choice service-choice"><input type="checkbox" value="${escAttr(provider.key)}" data-multi-source ${previousSources.has(provider.key) ? 'checked' : ''} ${supported.length ? '' : 'disabled'}>${serviceMark(provider.key)}<span><strong>${esc(provider.label)}</strong><small>${supported.length ? `${supported.length} compatible types` : 'No compatible account data'}</small></span><span class="choice-check" aria-hidden="true">✓</span></label>`;
+      }).join('') : `<div class="builder-empty">Connect a second service to create a direct route. <button class="text-button" type="button" onclick="switchView('connections')">Connect services →</button></div>`;
+      const selected = Array.from(sourcesNode.querySelectorAll('input:checked:not(:disabled)')).map(node => node.value);
+      categoriesNode.innerHTML = Object.entries(ACCOUNT_CATEGORY_COPY).map(([key, copy]) => {
+        const compatible = selected.filter(source => quickSyncSupportedCategories(source, targetNode.value).some(category => category.key === key));
+        const supported = compatible.length > 0;
+        const checked = supported && (previousCategories.size ? previousCategories.has(key) : ['history', 'watchlist'].includes(key));
+        return `<label class="sync-choice category-choice"><input type="checkbox" value="${key}" data-multi-category ${checked ? 'checked' : ''} ${supported ? '' : 'disabled'}><span class="category-symbol" aria-hidden="true">${({history:'↻',watchlist:'+',collection:'✓',dropped:'−'})[key]}</span><span><strong>${copy[0]}</strong><small>${copy[1]}</small><small class="category-coverage">${selected.length ? `${compatible.length} of ${selected.length} sources supported` : 'Select a source above'}</small></span><span class="choice-check" aria-hidden="true">✓</span></label>`;
       }).join('');
-
-      renderHubRecommendation(sources.length);
-
-      const chosenCategories = Array.from(categoriesNode.querySelectorAll('input:checked')).length;
-      if (summaryNode) summaryNode.textContent = selectedSources.length
-        ? `${selectedSources.length} source${selectedSources.length === 1 ? '' : 's'} → ${providerLabel(targetNode.value)} · ${chosenCategories} content type${chosenCategories === 1 ? '' : 's'}`
-        : 'Choose one or more sources.';
-      if (addButton) addButton.disabled = !selectedSources.length || !chosenCategories || !targetNode.value;
+      const requested = Array.from(categoriesNode.querySelectorAll('input:checked')).map(node => node.value);
+      const routes = selected.map(source => ({source, categories: quickSyncSupportedCategories(source, targetNode.value).filter(category => requested.includes(category.key))}));
+      const runnable = routes.filter(route => route.categories.length);
+      el('multi-sync-route-preview').innerHTML = routes.length ? `<div class="overline">Route preview</div>${routes.map(route => `<div class="route-preview-row"><span>${serviceMark(route.source)}${esc(providerLabel(route.source))}<span class="route-arrow">→</span>${serviceMark(targetNode.value)}${esc(providerLabel(targetNode.value))}</span><small>${route.categories.length ? route.categories.map(category => ACCOUNT_CATEGORY_COPY[category.key][0]).join(' · ') : 'No selected content is supported'}</small></div>`).join('')}` : '';
+      el('multi-sync-summary').textContent = runnable.length ? `${runnable.length} direct route${runnable.length === 1 ? '' : 's'} · Manual · Add only` : 'Select sources and content to see your routes.';
+      if (addButton) { addButton.disabled = !runnable.length; addButton.textContent = runnable.length > 1 ? `Create ${runnable.length} routes` : 'Create route'; }
     }
 
     async function createMultiSourceRoutes() {
@@ -11136,7 +11323,7 @@
             <span class="svc-stat"><span class="svc-stat-val">${connected}</span><span class="svc-stat-label">connected</span></span>
             ${readOnly ? `<span class="svc-stat"><span class="svc-stat-val c-dim">${readOnly}</span><span class="svc-stat-label">source only</span></span>` : ''}
           </div>
-          <div class="svc-foot">the library is always available as either end</div>
+          <div class="svc-foot">Direct connections between your services</div>
         </div>
       `;
       const count = el('pairs-count');
@@ -11201,7 +11388,7 @@
       const known = pairListsByProvider[pair.source] || [];
       const found = pairListSearchResults[pair.source] || [];
       const seen = new Set(known.map(entry => entry.key));
-      return known.concat(found.filter(entry => entry && entry.key && !seen.has(entry.key)));
+      return known.filter(entry => entry.kind !== 'list' && Object.keys(ACCOUNT_CATEGORY_COPY).includes(entry.category));
     }
 
     function pairVisibleListEntries(pair) {
@@ -11474,10 +11661,10 @@
     function pairCardHtml(pair, index) {
       const supportedCategories = pairSupportedCategories(pair);
       const categoryBoxes = supportedCategories.map(category => `
-        <label class="catalog-note" style="display:inline-flex;align-items:center;gap:5px;margin-right:12px">
+        <label class="sync-choice category-choice">
           <input type="checkbox" data-pair-index="${index}" data-pair-category="${escAttr(category.key)}"
                  ${(pair.categories || []).includes(category.key) ? 'checked' : ''}>
-          ${esc(category.label)}
+          <span><strong>${esc((ACCOUNT_CATEGORY_COPY[category.key] || [category.label])[0])}</strong><small>${esc((ACCOUNT_CATEGORY_COPY[category.key] || ['', ''])[1])}</small></span><span class="choice-check" aria-hidden="true">✓</span>
         </label>`).join('') || '<span class="pair-note err">These services do not share a compatible category in this direction.</span>';
       const twoWay = pair.mode === 'two_way';
       // Two-way silently downgrades mirror server-side, so don't offer it here —
@@ -11495,7 +11682,7 @@
       // rather than shown-and-ignored everywhere else. It also only describes
       // lists SyncMeta creates — an existing list keeps its own setting.
       const targetCaps = pairsState.providers.find(p => p.key === pair.target);
-      const showVisibility = !!(targetCaps && targetCaps.has_visibility);
+      const showVisibility = false;
       const visibility = String(pair.visibility || 'private') === 'public' ? 'public' : 'private';
       const visibilitySection = !showVisibility ? '' : `
         <div class="pair-sec">
@@ -11535,8 +11722,8 @@
       const notesHtml = notes.map(([text, kind]) =>
         `<div class="pair-note ${kind}">${kind ? '<span aria-hidden="true">⚠</span> ' : ''}${esc(text)}</div>`).join('');
 
-      const targetPicker = pairTargetListPickerHtml(pair, index);
-      const listPicker = pairListPickerHtml(pair, index);
+      const targetPicker = '';
+      const listPicker = ['simkl', 'anilist'].includes(pair.source) ? pairListPickerHtml(pair, index) : '';
       const destinationNotes = pairDestinationNotes(pair);
       // AniList records no plays, so a history pair sourced from it exports
       // dates derived from progress counts. Say so where the pair is built —
@@ -11547,7 +11734,7 @@
       // Writing history into AniList is a progress count, not a play log. Say
       // what it can and cannot do before the user runs it, not afterwards.
       const progressTargetNote = (pair.target === 'anilist' && (pair.categories || []).includes('history'))
-        ? `<div class="pair-note"><span class="pair-badge">${esc(PAIR_CATEGORY_LABELS.history)}</span> AniList stores one progress count per season, so history arrives as "watched up to episode N". It only ever moves a count forward, only on anime already on your AniList list, and stops at the first gap — watching episodes 1, 2 and 4 sets progress to 2, never 4. Rewatches and individual dates cannot be represented.</div>`
+        ? `<div class="pair-note"><span class="pair-badge">${esc(PAIR_CATEGORY_LABELS.history)}</span> AniList stores one progress count per season, so history arrives as "watched up to episode N". It only ever moves a count forward, only on anime already on your AniList list, and stops at the first gap — watching episodes 1, 2 and 4 sets progress to 2, never 4. Individual dates cannot be represented. Its optional repeat counter is updated only from a complete, dated history.</div>`
         : '';
 
       const open = isPairExpanded(pair);
@@ -11598,7 +11785,7 @@
 
         <div class="pair-sec">
           <div class="pair-sec-title">What to sync</div>
-          <div role="group" aria-label="Categories to sync">${categoryBoxes}</div>
+          <div class="sync-category-grid" role="group" aria-label="Categories to sync">${categoryBoxes}</div>
           ${derivedHistoryNote}
           ${progressTargetNote}
           ${destinationNotes}
@@ -11708,21 +11895,7 @@
       bindPairEvents(node);
       const visiblePairs = pairsState.pairs.filter(pair => !pair.list_sync_managed);
       if (!visiblePairs.length) {
-        // The library is the hub these pairs exist to fill, so the empty state
-        // offers that pair outright rather than describing the idea and leaving
-        // the user to assemble it from two dropdowns.
-        const suggestion = pairsState.providers.find(
-          p => p.configured && p.reads.length && p.key !== 'library',
-        );
-        const hasLibrary = pairsState.providers.some(p => p.key === 'library' && p.configured);
-        node.innerHTML = `<div class="empty">
-          <div>No sync pairs yet. A pair copies items between any two services.</div>
-          ${suggestion && hasLibrary ? `<div style="margin-top:12px">
-            <button class="btn btn-sm btn-primary" type="button"
-                    data-pair-suggest="${escAttr(suggestion.key)}">Add ${esc(suggestion.label)} → Library</button>
-          </div>
-          <div class="catalog-note" style="margin-top:8px">The library is local, always writable, and can be read back out by any other pair — point your services at it once and it becomes the hub.</div>` : ''}
-        </div>`;
+        node.innerHTML = '<div class="builder-empty">No account routes yet. Select services and content above, then create your first route.</div>';
         return;
       }
       node.innerHTML = visiblePairs.map(pair => pairCardHtml(pair, pairsState.pairs.indexOf(pair))).join('');
@@ -11937,7 +12110,7 @@
           return;
         }
         if (button.dataset.pairSuggest !== undefined) {
-          addPair(button.dataset.pairSuggest, 'library');
+          addPair(button.dataset.pairSuggest);
           renderSyncCards();
           return;
         }
@@ -11990,6 +12163,7 @@
         return;
       }
       if (!result.ok) {
+        updateMultiSyncBuilder();
         const node = el('pairs-list');
         if (node) node.innerHTML = '<div class="empty">Sign in to configure sync pairs.</div>';
         const scheduleNode = el('route-schedule-list');
@@ -11999,15 +12173,13 @@
         return;
       }
       pairsState = {
-        pairs: (Array.isArray(result.data.pairs) ? result.data.pairs : []).concat(
-          Array.isArray(result.data.migrated_pairs) ? result.data.migrated_pairs : []
-        ).map(pair => ({
+        pairs: (Array.isArray(result.data.pairs) ? result.data.pairs : []).filter(pair => pair.source !== 'library' && pair.target !== 'library' && !pair.target_list).map(pair => ({
           ...pair,
           auto_sync: !!pair.auto_sync,
           interval_seconds: Math.max(43200, Number(pair.interval_seconds || 43200)),
         })),
         providers: Array.isArray(result.data.providers) ? result.data.providers : [],
-        categories: Array.isArray(result.data.categories) ? result.data.categories : [],
+        categories: (Array.isArray(result.data.categories) ? result.data.categories : []).filter(category => ['watchlist', 'history', 'collection', 'dropped'].includes(category.key)),
         removal_modes: Array.isArray(result.data.removal_modes) ? result.data.removal_modes : [],
         pair_modes: Array.isArray(result.data.pair_modes) ? result.data.pair_modes : [],
         two_way_removal_modes: Array.isArray(result.data.two_way_removal_modes)
@@ -12047,10 +12219,15 @@
         sources.find(p => p.key === preferredSource) || remoteSources[0] || sources[0]
       ).key;
       const preferred = targets.find(p => p.key === preferredTarget && p.key !== source);
-      const library = targets.find(p => p.key === 'library' && p.key !== source);
+      const compatible = targets.find(p => p.key !== source && quickSyncSupportedCategories(source, p.key).length);
       const target = (
-        preferred || library || targets.find(p => p.key !== source) || targets[0]
+        preferred || compatible || targets.find(p => p.key !== source) || targets[0]
       ).key;
+      if (target === source || !quickSyncSupportedCategories(source, target).length) {
+        showToast('Connect another compatible writable service first.', true);
+        return;
+      }
+      const supported = quickSyncSupportedCategories(source, target).map(category => category.key);
       pairsState.pairs.push({
         pair_id: '',
         name: '',
@@ -12058,7 +12235,7 @@
         target: target,
         source_instance: 'default',
         target_instance: 'default',
-        categories: ['watchlist'],
+        categories: [supported.includes('watchlist') ? 'watchlist' : supported[0]],
         source_lists: [],
         target_list: '',
         removal_mode: 'additive',
@@ -12127,7 +12304,7 @@
       const openByPosition = pairsState.pairs.map(isPairExpanded);
       invalidPairIndex = null;
       try {
-        const result = await apiPost('/api/profile/pairs/save', { pairs: pairsPayload() });
+        const result = await apiPost('/api/profile/pairs/save', { scope: 'account', pairs: pairsPayload() });
         if (!result.ok) {
           showToast(formatApiError(result.data, 'Could not save sync pairs.'), true, false);
           highlightRejectedPair(result.data);
@@ -12202,6 +12379,7 @@
         startLiveActivityFeed();
         liveStarted = true;
         const body = { dry_run: !!dryRun, background: true };
+        if (!pairId && currentView === 'list-sync') body.scope = 'account';
         if (pairId) body.pair_id = pairId;
         const result = await apiPost('/api/profile/pairs/run', body);
         if (!result.ok) {

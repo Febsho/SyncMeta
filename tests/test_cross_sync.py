@@ -1482,7 +1482,7 @@ class TargetListTests(unittest.TestCase):
         self.assertTrue(TraktAdapter.supports_target_lists)
         self.assertTrue(PmdbAdapter.supports_target_lists)
         self.assertTrue(MdbListAdapter.supports_target_lists)
-        self.assertFalse(SimklAdapter.supports_target_lists)
+        self.assertTrue(SimklAdapter.supports_target_lists)
         self.assertFalse(AniListAdapter.supports_target_lists)
         # Watch history has no named destination anywhere.
         self.assertNotIn(CATEGORY_HISTORY, MdbListAdapter.target_list_categories)
@@ -1758,7 +1758,7 @@ class MdbListProviderTests(unittest.TestCase):
         sources = adapter.list_sources()
 
         self.assertIn(
-            {"key": "list:42", "label": "Mine", "category": CATEGORY_WATCHLIST, "kind": "list"},
+            {"key": "list:42", "label": "Mine", "category": CATEGORY_WATCHLIST, "kind": "list", "static": True, "media_type": None},
             sources,
         )
         self.assertEqual(adapter.target_lists(), [{"key": "list:42", "label": "Mine"}])

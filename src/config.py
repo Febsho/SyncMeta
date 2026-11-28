@@ -143,6 +143,7 @@ class SyncConfig:
     # Cross-service sync pairs (source -> target). Empty by default so existing
     # profiles are untouched until a pair is created.
     sync_pairs: list[dict] = field(default_factory=list)
+    sync_rewatches: dict[str, bool] = field(default_factory=dict)
 
 
 @dataclass

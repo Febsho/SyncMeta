@@ -685,6 +685,7 @@ def _config_from_profile(profile: dict, dry_run: bool = False, sync_modes: dict 
             anilist_sync_to_pmdb_watchlist=options["anilist_sync_to_pmdb_watchlist"],
             pmdb_watchlist_managed_keys=list(activity_state.get("pmdb_watchlist_managed_keys") or []),
             sync_pairs=list(options.get("sync_pairs") or []),
+            sync_rewatches=dict(options.get("sync_rewatches") or {}),
         ),
     )
 
@@ -1368,11 +1369,6 @@ def _build_provider_adapters(
     """
     adapters: dict = {}
 
-    if profile_id:
-        # Always available: it is local, needs no credential, and is the hub the
-        # other providers are meant to feed.
-        adapters["library"] = LibraryAdapter(_library_store_for(profile_id))
-
     if config.simkl.client_id and config.simkl.access_token:
         adapters["simkl"] = SimklAdapter(
             SimklClient(config.simkl, cancel_requested_callback=cancel_requested_callback),
@@ -1413,12 +1409,16 @@ def _build_provider_adapters(
         adapters["pmdb"] = PmdbAdapter(
             PublicMetaDBClient(config.pmdb, cancel_requested_callback=cancel_requested_callback),
         )
+    for key, adapter in adapters.items():
+        adapter.sync_rewatches = config.sync.sync_rewatches.get(key, False)
     return adapters
 
 
 def _sync_pairs_from_config(config: AppConfig) -> list:
     pairs = []
     for raw in config.sync.sync_pairs or []:
+        if raw.get("source") == "library" or raw.get("target") == "library":
+            continue
         try:
             pairs.append(SyncPair.from_dict(raw))
         except (ValueError, TypeError) as exc:
@@ -5008,7 +5008,14 @@ def _list_sync_capabilities(config: AppConfig, profile_id: str) -> dict:
     sources = []
     destinations = []
     notices = []
+    creatable = []
     for provider, adapter in _build_provider_adapters(config, profile_id=profile_id).items():
+        writable_lists = adapter.safe_target_lists() if adapter.can_write() and adapter.supports_target_lists else []
+        writable_keys = {str(entry.get("key")) for entry in writable_lists}
+        if provider in {"pmdb", "mdblist", "trakt", "simkl"} and adapter.can_write():
+            simkl_config = getattr(getattr(adapter, "_client", None), "_config", None)
+            if provider != "simkl" or (simkl_config and simkl_config.auth_version == "v2"):
+                creatable.append({"provider": provider, "label": adapter.label})
         if provider in {"pmdb", "mdblist", "simkl", "anilist", "trakt"}:
             for entry in adapter.safe_list_sources():
                 kind = str(entry.get("kind") or "").lower()
@@ -5016,12 +5023,11 @@ def _list_sync_capabilities(config: AppConfig, profile_id: str) -> dict:
                 # PMDB/MDBList contribute only actual static lists.  SIMKL and
                 # AniList may contribute read-only semantic collections, but
                 # never history/progress as list membership.
-                allowed = (provider in {"pmdb", "mdblist", "trakt"} and kind == "list") or (
-                    provider in {"simkl", "anilist"} and kind in {"status", "list"}
-                    and category in {CATEGORY_WATCHLIST, CATEGORY_COLLECTION, CATEGORY_DROPPED}
-                )
+                allowed = kind == "list"
                 if not allowed:
                     continue
+                source_target_key = "list:" + str(entry.get("key")).split(":", 1)[1] if provider == "simkl" and str(entry.get("key")).startswith("custom:") else str(entry.get("key"))
+                writable = source_target_key in writable_keys
                 sources.append({
                     "provider": provider, "id": str(entry.get("key") or ""),
                     "display_name": str(entry.get("label") or entry.get("key") or ""),
@@ -5029,26 +5035,27 @@ def _list_sync_capabilities(config: AppConfig, profile_id: str) -> dict:
                     "group": "SIMKL Custom Lists" if provider == "simkl" and entry.get("group") == "custom" else (
                         "Personal Collections" if provider in {"simkl", "anilist"} else "Personal Lists"
                     ),
-                    "readable": True, "writable": False, "static": kind == "list",
-                    "dynamic": False, "personal": True,
+                    "readable": True, "writable": writable, "static": entry.get("static", kind == "list"),
+                    "dynamic": not entry.get("static", True), "personal": True,
+                    "media_type": entry.get("media_type"),
                     "supportsCreate": False, "supportsRemove": False,
-                    "supportsTwoWay": provider in {"pmdb", "mdblist", "trakt"} and kind == "list",
+                    "supportsTwoWay": writable and entry.get("static", True),
                     "semanticStatus": provider in {"simkl", "anilist"} and kind == "status",
                 })
             if provider == "simkl" and getattr(adapter, "custom_lists_error", ""):
                 notices.append({"provider": "simkl", "message": adapter.custom_lists_error})
-        if provider in {"pmdb", "mdblist", "trakt"} and adapter.can_write():
-            for entry in adapter.safe_target_lists():
+        if provider in {"pmdb", "mdblist", "trakt", "simkl"} and adapter.can_write():
+            for entry in writable_lists:
                 if not str(entry.get("key") or "").startswith("list:"):
                     continue  # native watchlist/Picks are semantic, not List Sync destinations
                 destinations.append({
                     "provider": provider, "id": str(entry.get("key") or ""),
                     "display_name": str(entry.get("label") or entry.get("key") or ""),
                     "readable": True, "writable": True, "static": True, "dynamic": False,
-                    "personal": True, "supportsCreate": True, "supportsRemove": True,
+                    "personal": True, "media_type": entry.get("media_type"), "supportsCreate": True, "supportsRemove": True,
                     "supportsTwoWay": True, "semanticStatus": False,
                 })
-    return {"sources": sources, "destinations": destinations, "notices": notices}
+    return {"sources": sources, "destinations": destinations, "notices": notices, "creatable": creatable}
 
 
 @app.route("/api/profile/list-sync/capabilities", methods=["POST"])
@@ -5106,21 +5113,22 @@ def api_profile_list_sync_create():
     mode = str(body.get("mode") or "managed_sync").strip().lower()
     capabilities = _list_sync_capabilities(_config_from_profile(profile), profile_id)
     source_row = next((row for row in capabilities["sources"] if row["provider"] == source_provider and row["id"] == source_id), None)
-    if source_row is None and source_provider == "anilist" and source_id.startswith("public:"):
-        parts = source_id.split(":", 2)
-        categories = {"PLANNING": CATEGORY_WATCHLIST, "CURRENT": CATEGORY_COLLECTION, "COMPLETED": CATEGORY_COLLECTION, "PAUSED": CATEGORY_COLLECTION, "DROPPED": CATEGORY_COLLECTION}
-        if len(parts) == 3 and parts[1] and parts[2] in categories:
-            source_row = {"provider": "anilist", "id": source_id, "display_name": f"{parts[1]} · {parts[2].title()}", "category": categories[parts[2]], "static": False, "supportsTwoWay": False}
     destination_row = next((row for row in capabilities["destinations"] if row["provider"] == destination_provider and row["id"] == destination_id), None)
     if source_row is None or destination_row is None:
         return _json_error("Select a readable List Sync source and writable static destination list", 400)
+    if source_provider == destination_provider:
+        return _json_error("Choose two different services", 400)
     if mode not in {"add_only", "managed_sync", "snapshot_once", "two_way"}:
         return _json_error("List Sync mode must be add_only, managed_sync, snapshot_once, or two_way", 400)
     if mode == "two_way" and not (source_row["static"] and source_row["supportsTwoWay"] and destination_row["supportsTwoWay"]):
         return _json_error("Two-way List Sync is only available between writable static lists", 400)
     route_id = f"list-{secrets.token_hex(6)}"
     name = str(body.get("name") or "").strip() or f"{source_row['display_name']} → {destination_row['display_name']}"
-    interval = max(21600, int(body.get("interval_seconds") or 43200))
+    try:
+        interval = max(86400 if "simkl" in {source_provider, destination_provider} else 43200,
+                       int(body.get("interval_seconds") or 43200))
+    except (TypeError, ValueError):
+        return _json_error("Choose a valid sync interval", 400)
     pair = SyncPair.from_dict({
         "pair_id": route_id, "name": name, "source": source_provider, "target": destination_provider,
         "categories": [source_row["category"]], "source_lists": [source_id], "target_list": destination_id,
@@ -5151,8 +5159,8 @@ def api_profile_list_sync_destination_create():
     body = request.get_json(silent=True) or {}
     provider = str(body.get("provider") or "").strip().lower()
     name = str(body.get("name") or "").strip()
-    if provider not in {"pmdb", "mdblist", "trakt"} or not name:
-        return _json_error("Choose PMDB, MDBList, or Trakt and enter a list name", 400)
+    if provider not in {"pmdb", "mdblist", "trakt", "simkl"} or not name:
+        return _json_error("Choose a supported service and enter a list name", 400)
     try:
         profile = _profile_store.get_private_profile_by_id(profile_id)
     except KeyError:
@@ -5161,7 +5169,8 @@ def api_profile_list_sync_destination_create():
     if adapter is None or not adapter.can_write():
         return _json_error(f"{PROVIDER_LABELS.get(provider, provider)} is not configured for list creation", 409)
     try:
-        created = adapter.create_target_list(name, str(body.get("visibility") or "private"))
+        kwargs = {"media_type": str(body.get("media_type") or "movies")} if provider == "simkl" else {}
+        created = adapter.create_target_list(name, str(body.get("visibility") or "private"), **kwargs)
     except Exception as exc:
         logger.exception("Could not create List Sync destination")
         return _json_error(f"Could not create destination list: {exc}", 502)
@@ -5247,6 +5256,11 @@ def api_profile_pairs_save():
     if not isinstance(raw_pairs, list):
         return _json_error("pairs must be a list", 400)
 
+    account_scope = body.get("scope") == "account"
+    private = _profile_store.get_private_profile_by_id(profile_id)
+    list_ids = {str(route.get("pair_id") or route.get("id"))
+                for route in private.get("options", {}).get("list_sync_routes", [])}
+
     # Validate strictly here (unlike profile load, which drops bad entries) so
     # the user gets told what is wrong instead of silently losing a pair.
     normalized: list[dict] = []
@@ -5261,6 +5275,12 @@ def api_profile_pairs_save():
         pair.pair_id = pair.pair_id or SyncPair._clean_pair_id(
             f"{pair.source}-{pair.target}-{index + 1}"
         ) or f"pair-{index + 1}"
+        if account_scope and pair.pair_id in list_ids:
+            return _json_error("Edit this route from Lists", 400, pair_index=index)
+        if account_scope and (pair.target_list or any(str(key).startswith(("list:", "custom:", "public:")) for key in pair.source_lists)):
+            return _json_error("Custom lists belong in the Lists tab", 400, pair_index=index)
+        if account_scope and "resume" in pair.categories:
+            return _json_error("Choose account statuses or watch history in Sync", 400, pair_index=index)
         source_type = ADAPTER_TYPES.get(pair.source)
         target_type = ADAPTER_TYPES.get(pair.target)
         if source_type is None or target_type is None:
@@ -5289,9 +5309,12 @@ def api_profile_pairs_save():
         # can read watch history but can never write it, so AniList ↔ Trakt on
         # history is exactly that shape.
         if pair.is_two_way():
+            source_writes = set(source_type.writes)
+            if CrossSyncService._source_target_list(pair):
+                source_writes.update(source_type.target_list_categories)
             unsupported_reverse = [
                 category for category in pair.categories
-                if category not in target_type.reads or category not in source_type.writes
+                if category not in target_type.reads or category not in source_writes
             ]
             if unsupported_reverse:
                 return _json_error(
@@ -5322,6 +5345,9 @@ def api_profile_pairs_save():
         seen.add(pair["pair_id"])
 
     try:
+        if account_scope:
+            normalized.extend(pair for pair in private.get("options", {}).get("sync_pairs", [])
+                              if pair.get("pair_id") in list_ids)
         profile = _profile_store.update_sync_pairs(profile_id, normalized)
     except KeyError:
         return _clear_session_cookie(_json_error("Profile not found", 404)[0]), 404
@@ -5450,6 +5476,10 @@ def api_profile_pairs_run():
 
     config = _config_from_profile(private_profile)
     pairs = _sync_pairs_from_config(config)
+    if body.get("scope") == "account":
+        list_ids = {str(row.get("pair_id") or row.get("id"))
+                    for row in private_profile.get("options", {}).get("list_sync_routes", [])}
+        pairs = [pair for pair in pairs if pair.pair_id not in list_ids and not pair.target_list]
     if pair_id:
         pairs = [p for p in pairs if p.pair_id == pair_id]
         if not pairs:

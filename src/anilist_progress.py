@@ -297,3 +297,52 @@ def plan_progress_updates(entries: list[dict], items: list[dict]) -> ProgressPla
         ))
 
     return plan
+
+
+def plan_repeat_counts(source_rows: list[dict], destination_rows: list[dict]) -> list[dict]:
+    """Absolute repeat counts supported by complete, dated episode histories.
+
+    AniList's repeat is per cour, not per episode. Require every episode of a
+    completed destination entry and count only distinct observed plays. Partial
+    histories and derived watched-state rows cannot establish another full pass.
+    """
+    from .providers import PlaySet
+    from .sync.history import _is_presence_only
+
+    plays = {}
+    for row in source_rows:
+        coordinate = _coordinate(row)
+        if coordinate is None or _is_presence_only(row):
+            continue
+        ledger = plays.setdefault(coordinate, (PlaySet(), []))
+        if not ledger[0].matches(row.get("watched_at")):
+            ledger[0].add(row.get("watched_at"))
+            ledger[1].append(row.get("watched_at"))
+
+    entries = {}
+    for row in destination_rows:
+        media_id = _int_or_none(row.get("anilist_id"))
+        coordinate = _coordinate(row)
+        if not media_id or coordinate is None:
+            continue
+        entry = entries.setdefault(media_id, {"row": row, "coordinates": set()})
+        entry["coordinates"].add(coordinate)
+
+    owners = {}
+    for media_id, entry in entries.items():
+        for coordinate in entry["coordinates"]:
+            owners.setdefault(coordinate, set()).add(media_id)
+
+    updates = []
+    for media_id, entry in entries.items():
+        row = entry["row"]
+        total = 1 if row.get("media_type") == "movie" else _entry_episode_count(row)
+        coordinates = entry["coordinates"]
+        if (total <= 0 or len(coordinates) != total
+                or any(len(owners[c]) != 1 for c in coordinates)):
+            continue
+        repeat = min(1000, min(len(plays.get(c, (None, []))[1]) for c in coordinates) - 1)
+        current = _int_or_none(row.get("anilist_repeat")) or 0
+        if repeat > current:
+            updates.append({**row, "_syncmeta_repeat_count": repeat})
+    return updates

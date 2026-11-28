@@ -459,6 +459,15 @@ class CrossSyncService:
         self.last_run_cache_hits = 0
         self.last_run_provider_reads = 0
 
+    @staticmethod
+    def _source_target_list(pair) -> str:
+        keys = list(pair.source_lists or [])
+        if len(keys) == 1 and str(keys[0]).startswith("list:"):
+            return str(keys[0])
+        if len(keys) == 1 and pair.source == "simkl" and str(keys[0]).startswith("custom:"):
+            return "list:" + str(keys[0]).split(":", 1)[1]
+        return ""
+
     def _enrich_identity(self, item: dict, provider: str = "") -> dict:
         pmdb = self._adapters.get("pmdb")
         lookup = getattr(getattr(pmdb, "_client", None), "get_anime_seasons", None)
@@ -577,7 +586,10 @@ class CrossSyncService:
         if two_way:
             # Both ends must handle the category in both directions.
             readable &= set(target.readable_categories())
-            writable &= set(source.writable_categories())
+            source_writes = set(source.writable_categories())
+            if self._source_target_list(pair):
+                source_writes.update(getattr(source, "target_list_categories", ()) or ())
+            writable &= source_writes
         usable = [c for c in pair.categories if c in readable and c in writable]
         if not usable:
             unreadable = [c for c in pair.categories if c not in readable]
@@ -677,7 +689,10 @@ class CrossSyncService:
             writable.update(getattr(target, "target_list_categories", ()) or ())
         if two_way:
             readable &= set(target.readable_categories())
-            writable &= set(source.writable_categories())
+            source_writes = set(source.writable_categories())
+            if self._source_target_list(pair):
+                source_writes.update(getattr(source, "target_list_categories", ()) or ())
+            writable &= source_writes
 
         for category in pair.categories:
             self._check_cancelled()
@@ -821,8 +836,8 @@ class CrossSyncService:
             )
             plan = history_plan.plan if history_plan is not None else None
             if plan is None:
-                to_add = _history_adds(source_rows, target_by_key, target_plays)
-                result.skipped_existing = max(0, len(source_rows) - len(to_add))
+                result.errors.append("History planning failed; no history was written. Retry after reviewing the logs.")
+                return result
         elif category == CATEGORY_RESUME:
             plan = self._plan_progress_category(
                 pair, category, source_by_key=source_by_key,
@@ -1116,6 +1131,8 @@ class CrossSyncService:
             )
             if planned is not None:
                 return planned
+            result.errors.append("History planning failed; no history was written. Review the logs before retrying.")
+            return result
         elif category == CATEGORY_RESUME:
             planned = self._run_two_way_progress(
                 pair, first, second, category, result,
@@ -1222,7 +1239,7 @@ class CrossSyncService:
                 try:
                     # target_list belongs to the declared target only; writing
                     # back to the first service uses its own default list.
-                    dest = "" if reverse else target_list
+                    dest = self._source_target_list(pair) if reverse else target_list
                     source_adapter = second if reverse else first
                     write_items = [
                         {**item, "_syncmeta_source_provider": source_adapter.key}
@@ -1505,7 +1522,7 @@ class CrossSyncService:
         executions: list = []
         for plan, writer_target, other, destination_list in (
             (two_way.forward, second, first, target_list),
-            (two_way.backward, first, second, ""),
+            (two_way.backward, first, second, self._source_target_list(pair)),
         ):
             plan = self._reviewed_plan(plan, check_freshness=False)
             verdict = evaluate_safety(
@@ -1602,12 +1619,13 @@ class CrossSyncService:
         ordering: once a play is recorded as carried, it is recognised on the
         way back and never returned to where it came from.
         """
-        baseline = self._baseline_for(pair, category)
         try:
+            baseline = self._baseline_for(pair, category)
             forward = plan_history(
                 route_id=str(pair.pair_id), source_rows=first_rows,
                 destination_rows=second_rows, baseline=baseline,
                 target_records_plays=bool(getattr(second, "records_plays", False)),
+                sync_rewatches=bool(getattr(second, "sync_rewatches", True)),
                 policy=normalize_policy(pair.removal_mode),
                 source_provider=first.key, destination_provider=second.key,
                 category=str(category),
@@ -1616,6 +1634,7 @@ class CrossSyncService:
                 route_id=str(pair.pair_id), source_rows=second_rows,
                 destination_rows=first_rows, baseline=baseline,
                 target_records_plays=bool(getattr(first, "records_plays", False)),
+                sync_rewatches=bool(getattr(first, "sync_rewatches", True)),
                 policy=normalize_policy(pair.removal_mode),
                 source_provider=second.key, destination_provider=first.key,
                 category=str(category),
@@ -1947,14 +1966,16 @@ class CrossSyncService:
             try:
                 return self._state_store.baseline(pair.pair_id, category)
             except Exception:
+                if category == CATEGORY_HISTORY:
+                    raise RuntimeError("History ledger could not be read; refusing to replay history")
                 logger.debug("Could not read baseline", exc_info=True)
         return RouteBaseline(route_id=str(pair.pair_id), category=str(category))
 
     def _plan_history_category(self, pair, category, *, source_rows, target_items, source, target):
         """Plan watch history: a union, deduped in three layers.
 
-        A failure here falls back to the legacy diff rather than taking the run
-        with it — that path is already play-aware and additive-safe.
+        A planning failure must stop history writes: a legacy diff cannot
+        consult the imported-event ledger and could replay old viewings.
         """
         try:
             planned = plan_history(
@@ -1962,6 +1983,7 @@ class CrossSyncService:
                 source_rows=source_rows, destination_rows=target_items,
                 baseline=self._baseline_for(pair, category),
                 target_records_plays=bool(getattr(target, "records_plays", False)),
+                sync_rewatches=bool(getattr(target, "sync_rewatches", True)),
                 policy=normalize_policy(pair.removal_mode),
                 source_provider=source.key, destination_provider=target.key,
                 category=str(category),

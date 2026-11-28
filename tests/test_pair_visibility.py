@@ -137,7 +137,8 @@ class CapabilityTests(unittest.TestCase):
         self.assertTrue(TraktAdapter(FakeTraktClient()).supports_visibility)
 
         from src.providers import AniListAdapter, MdbListAdapter, SimklAdapter
-        for cls in (SimklAdapter, MdbListAdapter, AniListAdapter):
+        self.assertTrue(SimklAdapter.supports_visibility)
+        for cls in (MdbListAdapter, AniListAdapter):
             self.assertFalse(cls.supports_visibility, cls.__name__)
 
     def test_describe_reports_it(self) -> None:

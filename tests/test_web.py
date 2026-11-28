@@ -55,6 +55,85 @@ class WebTests(unittest.TestCase):
         web.ADMIN_PASSWORD = self.original_admin_password
         self.tmpdir.cleanup()
 
+    def test_rewatch_preferences_persist_and_configure_destination_adapters(self) -> None:
+        credentials = _blank_credentials()
+        credentials['pmdb']['api_key'] = 'test-pmdb'
+        created = web._profile_store.create_profile('secret', credentials, {
+            'sync_rewatches': {'pmdb': True, 'library': False, 'mdblist': True},
+        })
+        profile_id = created['profile_id']
+        web._profile_store = web.ProfileStore(Path(self.tmpdir.name) / "profiles.json")
+        profile = web._profile_store.get_private_profile_by_id(profile_id)
+        config = web._config_from_profile(profile)
+        adapters = web._build_provider_adapters(config, profile_id=profile_id)
+        self.assertTrue(adapters['pmdb'].sync_rewatches)
+        self.assertNotIn('library', adapters)
+        self.assertTrue(adapters['pmdb'].describe()['supports_rewatches'])
+        self.assertEqual(config.sync.sync_rewatches['mdblist'], True)
+        for name in ('simkl.svg', 'trakt.svg', 'anilist.png', 'mdblist.png', 'pmdb.svg', 'tmdb.png'):
+            response = self.client.get('/static/services/' + name)
+            self.assertEqual(response.status_code, 200)
+            response.close()
+
+    def test_account_route_save_preserves_lists_owned_routes(self) -> None:
+        profile = self._make_bare_profile()
+        profile_id = profile['profile_id']
+        self.client.post('/api/profile/login', json={'profile_id': profile_id, 'password': 'secret'})
+        web._profile_store.update_sync_pairs(profile_id, [{
+            'pair_id': 'list-owned', 'source': 'simkl', 'target': 'pmdb',
+            'source_lists': ['custom:42'], 'target_list': 'list:99', 'categories': ['watchlist'],
+        }])
+        response = self.client.post('/api/profile/pairs/save', json={'scope': 'account', 'pairs': [{
+            'pair_id': 'account', 'source': 'trakt', 'target': 'pmdb', 'categories': ['history'],
+        }]})
+        self.assertEqual(response.status_code, 200)
+        saved = web._profile_store.get_private_profile_by_id(profile_id)['options']['sync_pairs']
+        self.assertEqual({row['pair_id'] for row in saved}, {'account', 'list-owned'})
+        response = self.client.post('/api/profile/pairs/save', json={'scope': 'account', 'pairs': []})
+        self.assertEqual(response.status_code, 200)
+        saved = web._profile_store.get_private_profile_by_id(profile_id)['options']['sync_pairs']
+        self.assertEqual([row['pair_id'] for row in saved], ['list-owned'])
+
+    def test_account_editor_rejects_custom_list_configuration(self) -> None:
+        profile = self._make_bare_profile()
+        self.client.post('/api/profile/login', json={'profile_id': profile['profile_id'], 'password': 'secret'})
+        response = self.client.post('/api/profile/pairs/save', json={'scope': 'account', 'pairs': [{
+            'source': 'mdblist', 'target': 'pmdb', 'source_lists': ['list:42'],
+            'target_list': 'list:99', 'categories': ['watchlist'],
+        }]})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Lists', response.get_json()['error'])
+
+    @patch('web.CrossSyncService.run_pairs', return_value=[])
+    def test_account_run_does_not_execute_custom_list_routes(self, run_pairs) -> None:
+        profile = self._make_bare_profile()
+        profile_id = profile['profile_id']
+        self.client.post('/api/profile/login', json={'profile_id': profile_id, 'password': 'secret'})
+        web._profile_store.update_sync_pairs(profile_id, [
+            {'pair_id':'account','source':'trakt','target':'pmdb','categories':['history']},
+            {'pair_id':'list-owned','source':'simkl','target':'pmdb','source_lists':['custom:42'],'target_list':'list:99','categories':['watchlist']},
+        ])
+        response = self.client.post('/api/profile/pairs/run', json={'scope':'account','dry_run':True})
+        self.assertEqual(response.status_code,200)
+        self.assertEqual([pair.pair_id for pair in run_pairs.call_args.args[0]], ['account'])
+
+    @patch('web._build_provider_adapters')
+    def test_custom_list_capabilities_exclude_statuses_and_read_only_destinations(self, build):
+        from src.providers import SimklAdapter
+        from src.simkl_client import SimklClient
+        from src.config import SimklConfig
+        client = SimklClient(SimklConfig(client_id='demo', access_token='demo', auth_version='v2'))
+        client.get_custom_lists = mock.Mock(return_value=[
+            {'id':42, 'name':'Regular', 'role':'owner', 'type':'regular'},
+            {'id':43, 'name':'Automatic', 'role':'owner', 'type':'auto'},
+        ])
+        build.return_value = {'simkl':SimklAdapter(client)}
+        capabilities = web._list_sync_capabilities(mock.Mock(), 'profile')
+        self.assertEqual({row['id'] for row in capabilities['sources']}, {'custom:42','custom:43'})
+        self.assertEqual([row['id'] for row in capabilities['destinations']], ['list:42'])
+        self.assertFalse(next(row for row in capabilities['sources'] if row['id']=='custom:43')['supportsTwoWay'])
+        self.assertIn('simkl', [row['provider'] for row in capabilities['creatable']])
+
     def test_index_contains_new_source_sections(self) -> None:
         response = self.client.get("/")
         html = response.get_data(as_text=True)
@@ -122,7 +201,7 @@ class WebTests(unittest.TestCase):
         self.assertIn('value="https://anilist.co/api/v2/oauth/pin"', html)
         self.assertIn("Connect AniList", html)
         self.assertIn('id="anilist-auth-code"', html)
-        self.assertIn("https://github.com/Febsho/SyncMeta-for-PublicMetaDB", html)
+        self.assertIn("https://github.com/Febsho/SyncMeta", html)
         self.assertIn("List Visibility", html)
         self.assertIn('id="opt-simkl-visibility"', html)
         self.assertIn('id="opt-anilist-visibility"', html)
@@ -149,7 +228,7 @@ class WebTests(unittest.TestCase):
         self.assertNotIn('id="opt-auto-resume-sync"', html)
         self.assertNotIn('id="opt-resume-interval-seconds"', html)
         self.assertIn("History is a normal route category.", html)
-        self.assertIn("Resume progress is a normal route category", html)
+        self.assertIn("Named lists have their own source, destination and schedule in Lists.", html)
         self.assertIn('id="btn-sync-graph-toggle"', html)
         self.assertIn("SYNC_GRAPH_VISIBLE_KEY", html)
         self.assertIn('id="activity-cards"', html)
@@ -1180,7 +1259,7 @@ class WebTests(unittest.TestCase):
         by_key = {p["key"]: p for p in data["providers"]}
         # Library is always present: it is local, needs no credential, and is
         # the hub the remote providers are meant to feed.
-        self.assertEqual(set(by_key), {"library", "trakt", "simkl", "anilist", "mdblist", "pmdb"})
+        self.assertEqual(set(by_key), {"trakt", "simkl", "anilist", "mdblist", "pmdb"})
         # This profile only has a PMDB key, so PMDB is configured and the rest
         # are reported as unconfigured rather than omitted.
         self.assertTrue(by_key["pmdb"]["configured"])
@@ -1305,6 +1384,8 @@ class WebTests(unittest.TestCase):
     @patch("web._build_provider_adapters")
     def test_list_sync_capabilities_offer_trakt_personal_list(self, build_adapters) -> None:
         simkl = mock.Mock()
+        simkl.safe_target_lists.return_value = []
+        simkl.label = 'SIMKL'
         simkl.safe_list_sources.return_value = [{
             "key": "custom:123", "label": "Favorites", "category": "watchlist",
             "kind": "list", "group": "custom",
@@ -1320,37 +1401,15 @@ class WebTests(unittest.TestCase):
         self.assertIn("custom:123", [row["id"] for row in result["sources"]])
         self.assertIn("list:me/favorites", [row["id"] for row in result["destinations"]])
 
-    def test_saving_a_pair_that_uses_the_library_round_trips(self) -> None:
-        """The Library is a provider like any other, at either end.
-
-        It was missing from the save endpoint's own copy of the provider table,
-        so every pair pointed at the local library came back as "unknown
-        provider" even though the editor offered it.
-        """
+    def test_saving_a_pair_that_uses_the_library_is_rejected(self) -> None:
         profile = self._make_bare_profile()
         self.client.post("/api/profile/login", json={"profile_id": profile["profile_id"], "password": "secret"})
-
-        save = self.client.post("/api/profile/pairs/save", json={"pairs": [
-            {
-                "name": "SIMKL into the library",
-                "source": "simkl",
-                "target": "library",
-                "categories": ["watchlist", "collection"],
-            },
-            {
-                "name": "Library out to Trakt",
-                "source": "library",
-                "target": "trakt",
-                "categories": ["history"],
-            },
-        ]})
-        self.assertEqual(save.status_code, 200, save.get_json())
-
-        listed = self.client.post("/api/profile/pairs", json={}).get_json()["pairs"]
-        self.assertEqual(
-            [(pair["source"], pair["target"]) for pair in listed],
-            [("simkl", "library"), ("library", "trakt")],
-        )
+        for source, target in (("simkl", "library"), ("library", "trakt")):
+            response = self.client.post("/api/profile/pairs/save", json={"pairs": [{
+                "source": source, "target": target, "categories": ["history"],
+            }]})
+            self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.client.post("/api/profile/pairs", json={}).get_json()["pairs"], [])
 
     def test_every_provider_in_the_listing_can_be_saved(self) -> None:
         """No provider may be offered by the editor but rejected by the save.
@@ -1370,7 +1429,7 @@ class WebTests(unittest.TestCase):
         self.client.post("/api/profile/login", json={"profile_id": profile["profile_id"], "password": "secret"})
 
         response = self.client.post("/api/profile/pairs/save", json={"pairs": [
-            {"source": "simkl", "target": "library", "categories": ["watchlist"]},
+            {"source": "simkl", "target": "pmdb", "categories": ["watchlist"]},
             {"source": "trakt", "target": "trakt", "categories": ["watchlist"]},
         ]})
 
@@ -1417,7 +1476,7 @@ class WebTests(unittest.TestCase):
         self.client.post("/api/profile/login", json={"profile_id": profile["profile_id"], "password": "secret"})
 
         response = self.client.post("/api/profile/pairs/save", json={"pairs": [{
-            "source": "anilist", "target": "library", "categories": ["history"],
+            "source": "anilist", "target": "pmdb", "categories": ["history"],
         }]})
 
         self.assertEqual(response.status_code, 200)
@@ -1674,7 +1733,7 @@ class WebTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(
-            {"key": "list:27", "label": "My Anime", "category": "watchlist", "kind": "list"},
+            {"key": "list:27", "label": "My Anime", "category": "watchlist", "kind": "list", "static": True, "media_type": None},
             response.get_json()["lists"],
         )
 
@@ -3130,16 +3189,10 @@ class WebTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 404)
 
-    def test_library_is_offered_as_a_pair_provider(self) -> None:
-        profile_id, _store = self._library_profile()
-
+    def test_library_is_not_offered_as_a_pair_provider(self) -> None:
+        self._library_profile()
         data = self.client.post("/api/profile/pairs", json={}).get_json()
-
-        library = next(p for p in data["providers"] if p["key"] == "library")
-        self.assertTrue(library["configured"])
-        self.assertEqual(
-            set(library["writes"]), {"watchlist", "history", "collection", "resume"},
-        )
+        self.assertNotIn("library", [provider["key"] for provider in data["providers"]])
 
     def test_status_summary_omits_verbose_error_arrays(self) -> None:
         profile = web._profile_store.create_profile("secret", {
@@ -3297,7 +3350,7 @@ class WebTests(unittest.TestCase):
     def test_index_uses_the_current_page_information_architecture(self) -> None:
         """Overview, Sync, Lists, Activity, Library, Issues, and Settings."""
         html = self.client.get("/").get_data(as_text=True)
-        for nav in ("overview", "list-sync", "lists", "activity", "library", "issues", "settings"):
+        for nav in ("overview", "list-sync", "lists", "activity", "issues", "settings"):
             self.assertIn(f'data-nav="{nav}"', html)
             self.assertIn(f'id="view-{nav}"', html)
         for gone in ("dashboard", "sync", "logs", "stats"):
@@ -4010,7 +4063,7 @@ class WebTests(unittest.TestCase):
         html = response.get_data(as_text=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn('data-nav="library"', html)
+        self.assertNotIn('data-nav="library"', html)
         self.assertIn('id="view-library"', html)
         self.assertIn('id="library-chips"', html)
         self.assertIn('id="library-tmdb-notice"', html)
@@ -4030,7 +4083,7 @@ class WebTests(unittest.TestCase):
         self.assertIn('id="sync-settings" class="hidden" style="display:none!important"', html)
         for key in ("simkl", "anilist", "trakt", "mdblist", "schedule", "activity"):
             self.assertIn(f'id="pipe-{key}"', html)
-        self.assertIn("Sync All Routes", html)
+        self.assertIn("Sync account routes", html)
         self.assertLess(html.index(">Sync<"), html.index('id="sync-settings"'),
                         "the destination-first setup must remain the primary list-sync UI")
         self.assertIn('data-nav="lists"', html)
@@ -4039,7 +4092,7 @@ class WebTests(unittest.TestCase):
         self.assertIn('id="multi-sync-target"', html)
         self.assertIn('id="multi-sync-sources"', html)
         self.assertIn('id="btn-multi-sync-add"', html)
-        self.assertIn("Send several services to one place", html)
+        self.assertIn("Choose what stays in sync", html)
         self.assertNotIn('id="stab-lists"', html)
         self.assertNotIn('id="stab-behavior"', html)
         self.assertNotIn('id="snav-lists"', html)

@@ -482,9 +482,28 @@ class TraktClient:
         except (TypeError, ValueError):
             return 1
 
+    def _get_paginated_watched(self, media_type: str) -> list[dict]:
+        # Since July 2026 watched endpoints return only the first 100 rows by
+        # default. Request the progress-safe page size explicitly and traverse
+        # the whole snapshot rather than treating page one as the account.
+        items = []
+        page = 1
+        while True:
+            self._check_cancelled()
+            params = {"page": page, "limit": 100}
+            if media_type == "shows":
+                params["extended"] = "progress"
+            rows = self._get(f"/sync/watched/{media_type}", params=params)
+            if not isinstance(rows, list):
+                raise ValueError("Trakt watched history returned an invalid page")
+            items.extend(rows)
+            if len(rows) < 100:
+                return items
+            page += 1
+
     def _get_watched_movies(self) -> list[dict]:
         self._check_cancelled()
-        raw = self._get("/sync/watched/movies", params={"extended": "full"}) or []
+        raw = self._get_paginated_watched("movies")
         if not isinstance(raw, list):
             return []
         items: list[dict] = []
@@ -511,7 +530,7 @@ class TraktClient:
 
     def _get_watched_shows(self) -> list[dict]:
         self._check_cancelled()
-        raw = self._get("/sync/watched/shows", params={"extended": "full"}) or []
+        raw = self._get_paginated_watched("shows")
         if not isinstance(raw, list):
             return []
         items: list[dict] = []
@@ -779,6 +798,7 @@ class TraktClient:
             "tmdb_id": int(tmdb_id),
             "media_type": "movie",
             "watched_at": entry.get("watched_at"),
+            **({"_syncmeta_event_id": f"trakt:{entry['id']}"} if entry.get("id") is not None else {}),
             "title": movie.get("title", "Unknown"),
         }
 
@@ -805,6 +825,7 @@ class TraktClient:
             "season": int(season),
             "episode": int(number),
             "watched_at": entry.get("watched_at"),
+            **({"_syncmeta_event_id": f"trakt:{entry['id']}"} if entry.get("id") is not None else {}),
             "title": show.get("title", "Unknown"),
         }
 

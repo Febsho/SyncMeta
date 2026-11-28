@@ -170,7 +170,7 @@ class SimklCustomListTests(unittest.TestCase):
         self.assertEqual(custom["category"], CATEGORY_WATCHLIST)
         self.assertEqual(custom["kind"], "list")
         self.assertTrue(custom["read_only"])
-        self.assertFalse(adapter.supports_target_lists)
+        self.assertTrue(adapter.supports_target_lists)
         self.assertEqual(adapter.safe_target_lists(), [])
         adapter.list_sources()
         self.assertEqual(adapter._client.list_requests, 1)

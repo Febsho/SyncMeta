@@ -804,6 +804,9 @@ def _normalize_sync_pairs(raw: object) -> list[dict]:
         seen_ids.add(pair_id)
         pair.pair_id = pair_id
         normalized = pair.to_dict()
+        if pair.source == "library" or pair.target == "library":
+            normalized["enabled"] = False
+            normalized["auto_sync"] = False
         # Dropped TV shows used to be grouped with collection statuses.  PMDB
         # now has a native dropped state, so retain the old collection route
         # while also enabling that state for existing PMDB-bound routes.
@@ -1092,6 +1095,11 @@ def normalize_profile_options(options: dict | None) -> dict:
         "simkl_sync_to_pmdb_watchlist": bool(raw.get("simkl_sync_to_pmdb_watchlist", False)),
         "trakt_sync_to_pmdb_watchlist": bool(raw.get("trakt_sync_to_pmdb_watchlist", False)),
         "anilist_sync_to_pmdb_watchlist": bool(raw.get("anilist_sync_to_pmdb_watchlist", False)),
+        "sync_rewatches": {
+            key: isinstance(raw.get("sync_rewatches"), dict)
+            and raw["sync_rewatches"].get(key) is True
+            for key in ("trakt", "pmdb", "anilist", "mdblist")
+        },
         "sync_pairs": _normalize_sync_pairs(raw.get("sync_pairs")),
         # Kept alongside (not instead of) sync_pairs while List Sync reuses the
         # established execution engine and its persisted safety state.

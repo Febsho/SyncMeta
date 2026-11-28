@@ -55,6 +55,7 @@ ANILIST_STATUS_PLAN_TO_WATCH = "PLANNING"
 ANILIST_STATUS_COMPLETED = "COMPLETED"
 ANILIST_STATUS_PAUSED = "PAUSED"
 ANILIST_STATUS_DROPPED = "DROPPED"
+ANILIST_STATUS_REPEATING = "REPEATING"
 
 _USER_QUERY = """
 query ($name: String) {
@@ -71,6 +72,7 @@ query ($userName: String, $status: MediaListStatus) {
       entries {
         id
         progress
+        repeat
         customLists
         completedAt {
           year
@@ -140,8 +142,8 @@ query ($id: Int) {
 """
 
 _SAVE_ENTRY_MUTATION = """
-mutation ($mediaId: Int, $status: MediaListStatus, $progress: Int) {
-  SaveMediaListEntry(mediaId: $mediaId, status: $status, progress: $progress) {
+mutation ($mediaId: Int, $status: MediaListStatus, $progress: Int, $repeat: Int) {
+  SaveMediaListEntry(mediaId: $mediaId, status: $status, progress: $progress, repeat: $repeat) {
     id
     status
     progress
@@ -541,6 +543,7 @@ class AniListClient:
         ANILIST_STATUS_WATCHING,
         ANILIST_STATUS_PAUSED,
         ANILIST_STATUS_DROPPED,
+        ANILIST_STATUS_REPEATING,
     )
 
     def get_watched_history(self) -> list[dict]:
@@ -747,6 +750,7 @@ class AniListClient:
                     # AniList tracks progress per entry, not per episode, so
                     # these two are all the watch data that exists here.
                     normalized["anilist_status"] = status
+                    normalized["anilist_repeat"] = _safe_progress(entry.get("repeat"))
                     normalized["anilist_progress"] = _safe_progress(entry.get("progress"))
                     normalized["anilist_episode_count"] = _safe_progress(media.get("episodes"))
                     normalized["anilist_watched_at"] = _entry_watched_at(entry)
@@ -1176,13 +1180,18 @@ class AniListClient:
         )
         return ordered[0][1]
 
-    def save_entry(self, media_id: int, status: str, progress: int | None = None) -> dict | None:
+    def save_entry(self, media_id: int, status: str, progress: int | None = None, *, repeat: int | None = None) -> dict | None:
         variables: dict = {"mediaId": int(media_id), "status": status}
         if progress is not None:
             variables["progress"] = int(progress)
+        if repeat is not None:
+            variables["repeat"] = min(1000, max(0, int(repeat)))
         data = self._query(_SAVE_ENTRY_MUTATION, variables)
         if isinstance(data, dict):
-            return data.get("SaveMediaListEntry")
+            saved = data.get("SaveMediaListEntry")
+            if saved is not None:
+                self._status_cache.clear()
+            return saved
         return None
 
     def delete_entry(self, entry_id: int) -> bool:
@@ -1263,14 +1272,35 @@ class AniListClient:
         if not items:
             return totals
 
+        if any("_syncmeta_repeat_count" in row for row in items):
+            self._status_cache.clear()
         entries = self.list_entries_for_progress()
         if not entries:
             totals["not_found"] = len(items)
             return totals
 
+        # Repeat updates are absolute, never increment operations. Re-check the
+        # live entry so a stale preview cannot reduce a manually increased count.
+        repeat_rows = [row for row in items if "_syncmeta_repeat_count" in row]
+        items = [row for row in items if "_syncmeta_repeat_count" not in row]
+        entries_by_id = {str(row.get("anilist_id")): row for row in entries}
+        for row in repeat_rows:
+            current = entries_by_id.get(str(row.get("anilist_id")))
+            if current is None:
+                totals["not_found"] += 1
+                continue
+            desired = _safe_progress(row.get("_syncmeta_repeat_count"))
+            if desired <= _safe_progress(current.get("anilist_repeat")):
+                totals["skipped"] += 1
+                continue
+            saved = self.save_entry(int(current["anilist_id"]),
+                                    current.get("anilist_status") or ANILIST_STATUS_COMPLETED,
+                                    repeat=desired)
+            totals["added" if saved is not None else "not_found"] += 1
+
         plan = anilist_progress.plan_progress_updates(entries, items)
-        totals["not_found"] = plan.unmatched
-        totals["skipped"] = plan.ambiguous + plan.already_current + plan.would_regress
+        totals["not_found"] += plan.unmatched
+        totals["skipped"] += plan.ambiguous + plan.already_current + plan.would_regress
         if plan.would_regress:
             logger.info(
                 "AniList progress: %d entr%s left alone because the incoming history "
