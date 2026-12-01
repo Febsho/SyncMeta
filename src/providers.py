@@ -1635,9 +1635,11 @@ class PmdbAdapter(ProviderAdapter):
     #: not offer them a second time under their current name.
     _NATIVE_LIST_TYPES = ("watchlist", "picks")
 
-    def __init__(self, client):
+    def __init__(self, client, recover_missing_target=None):
         self._client = client
         self._missing_target_lists: set[str] = set()
+        self._recovered_target_lists: dict[str, str] = {}
+        self._recover_missing_target = recover_missing_target
 
     def can_write(self) -> bool:
         return bool(getattr(self._client, "_config", None) and self._client._config.api_key)
@@ -1862,6 +1864,7 @@ class PmdbAdapter(ProviderAdapter):
         if not destination.startswith("list:"):
             return super().fetch_target(category, destination)
         list_id = destination.split(":", 1)[1].strip()
+        list_id = self._recovered_target_lists.get(list_id, list_id)
         if not list_id:
             raise RuntimeError("PublicMetaDB destination list no longer exists. Select another destination list.")
         if list_id in self._missing_target_lists:
@@ -1881,6 +1884,11 @@ class PmdbAdapter(ProviderAdapter):
             exists = any(str(entry.get("id") or "").strip() == list_id for entry in lists if isinstance(entry, dict))
             if exists:
                 raise
+            if self._recover_missing_target:
+                replacement = str(self._recover_missing_target(list_id) or "").strip()
+                if replacement and replacement != list_id:
+                    self._recovered_target_lists[list_id] = replacement
+                    return self.fetch_target(category, f"list:{replacement}")
             self._missing_target_lists.add(list_id)
             raise RuntimeError(
                 "PublicMetaDB destination list no longer exists. Select another destination list."
@@ -1949,6 +1957,9 @@ class PmdbAdapter(ProviderAdapter):
     ) -> dict:
         totals = {"added": 0, "not_found": 0, "batches": 1 if items else 0}
         destination = str(target_list or "").strip()
+        if destination.startswith("list:"):
+            old_id = destination.split(":", 1)[1]
+            destination = f"list:{self._recovered_target_lists.get(old_id, old_id)}"
         if destination.startswith("list:") or destination == "picks":
             if destination == "picks":
                 list_id = self._picks_id(create=True, visibility=visibility)
@@ -2081,6 +2092,9 @@ class PmdbAdapter(ProviderAdapter):
     def remove(self, category: str, items: list[dict], target_list: str = "") -> dict:
         totals = {"deleted": 0, "not_found": 0, "batches": 1 if items else 0}
         destination = str(target_list or "").strip()
+        if destination.startswith("list:"):
+            old_id = destination.split(":", 1)[1]
+            destination = f"list:{self._recovered_target_lists.get(old_id, old_id)}"
         if destination.startswith("list:") or destination == "picks":
             # Never create on a remove: nothing can be deleted from a list that
             # does not exist, and conjuring one to empty it is pure noise.

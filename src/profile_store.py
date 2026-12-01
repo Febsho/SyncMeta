@@ -2631,6 +2631,31 @@ class ProfileStore:
             self._save_locked()
             return self._public_profile(profile, include_credentials=True)
 
+    def replace_pmdb_list_sync_destination(self, profile_id: str, old_id: str, new_id: str) -> bool:
+        """Point SyncMeta-created list routes at a replacement PMDB list."""
+        with self._lock:
+            profile = self._get_profile_locked(self._normalize_profile_id(profile_id))
+            options = profile.get("options") or {}
+            changed = False
+            for route in options.get("list_sync_routes") or []:
+                destination = route.get("destination") or {}
+                if (not route.get("managed_by_list_sync")
+                    or destination.get("provider") != "pmdb"
+                    or destination.get("list_id") != f"list:{old_id}"
+                    or destination.get("visibility") not in {"private", "public"}):
+                    continue
+                pair_id = str(route.get("pair_id") or route.get("id") or "")
+                for pair in options.get("sync_pairs") or []:
+                    if pair.get("pair_id") == pair_id and pair.get("target") == "pmdb" and pair.get("target_list") == f"list:{old_id}":
+                        pair["target_list"] = f"list:{new_id}"
+                        pair["destination_needs_selection"] = False
+                        destination["list_id"] = f"list:{new_id}"
+                        changed = True
+            if changed:
+                profile["updated_at"] = utc_now_iso()
+                self._save_locked()
+            return changed
+
     def upsert_list_sync_route(self, profile_id: str, route: dict) -> dict:
         """Persist List Sync presentation metadata without touching pair state."""
         route_id = str((route or {}).get("id") or (route or {}).get("pair_id") or "").strip()

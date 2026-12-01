@@ -1028,6 +1028,7 @@ def _run_profile_sync(profile: dict, dry_run: bool = False, sync_modes: dict | N
                     config,
                     cancel_requested_callback=lambda: _profile_store.is_sync_cancel_requested(profile_id),
                     profile_id=profile_id,
+                    repair_missing_pmdb_targets=not dry_run,
                 ),
                 dry_run=dry_run,
                 managed_keys=(profile.get("activity_state") or {}).get("pair_managed_keys") or {},
@@ -1361,6 +1362,7 @@ def _mdblist_token_callback(profile_id: str):
 
 def _build_provider_adapters(
     config: AppConfig, cancel_requested_callback=None, profile_id: str = "",
+    repair_missing_pmdb_targets: bool = False,
 ) -> dict:
     """Build the provider adapters available for cross-service sync pairs.
 
@@ -1407,8 +1409,30 @@ def _build_provider_adapters(
             selected_lists=list(config.mdblist.selected_lists or []),
         )
     if config.pmdb.api_key:
+        pmdb_client = PublicMetaDBClient(config.pmdb, cancel_requested_callback=cancel_requested_callback)
+        def recover_pmdb_target(old_id: str) -> str:
+            if not profile_id:
+                return ""
+            current = _profile_store.get_private_profile_by_id(profile_id)
+            route = next((row for row in (current.get("options") or {}).get("list_sync_routes") or []
+                if isinstance(row, dict) and row.get("managed_by_list_sync")
+                and (row.get("destination") or {}).get("provider") == "pmdb"
+                and (row.get("destination") or {}).get("list_id") == f"list:{old_id}"
+                and (row.get("destination") or {}).get("visibility") in {"private", "public"}), None)
+            if route is None:
+                return ""
+            destination = route["destination"]
+            name = str(destination.get("list_name") or "").strip()
+            if not name:
+                return ""
+            created = PmdbAdapter(pmdb_client).create_target_list(name, destination["visibility"])
+            new_id = str(created["key"]).removeprefix("list:")
+            if not _profile_store.replace_pmdb_list_sync_destination(profile_id, old_id, new_id):
+                return ""
+            logger.info("Recreated missing PublicMetaDB list destination for route %s", route.get("id"))
+            return new_id
         adapters["pmdb"] = PmdbAdapter(
-            PublicMetaDBClient(config.pmdb, cancel_requested_callback=cancel_requested_callback),
+            pmdb_client, recover_missing_target=recover_pmdb_target if repair_missing_pmdb_targets else None,
         )
     for key, adapter in adapters.items():
         adapter.sync_rewatches = config.sync.sync_rewatches.get(key, False)
@@ -5634,7 +5658,7 @@ def api_profile_pairs_run():
     if not background:
         activity_state = private_profile.get("activity_state") or {}
         service = CrossSyncService(
-            _build_provider_adapters(config, profile_id=profile_id), dry_run=dry_run,
+            _build_provider_adapters(config, profile_id=profile_id, repair_missing_pmdb_targets=not dry_run), dry_run=dry_run,
             managed_keys=activity_state.get("pair_managed_keys") or {},
             status_callback=lambda status: _profile_store.update_sync_status(profile_id, status),
             # Authenticated and scoped to this one synchronous attempt. The

@@ -1674,6 +1674,27 @@ class PmdbCollectionTargetTests(unittest.TestCase):
         self.assertEqual(result["added"], 0)
         self.assertEqual(client.added, [])
 
+    def test_missing_pmdb_destination_is_recovered_for_read_and_write(self) -> None:
+        import requests
+        from src.providers import PmdbAdapter
+
+        class MissingClient(self.FakePmdbClient):
+            def get_list_items(self, list_id):
+                if list_id == "old-list":
+                    response = requests.Response()
+                    response.status_code = 404
+                    raise requests.HTTPError("List not found", response=response)
+                return super().get_list_items(list_id)
+
+        client = MissingClient()
+        repaired = []
+        adapter = PmdbAdapter(client, recover_missing_target=lambda old: repaired.append(old) or "new-list")
+        self.assertEqual(adapter.fetch_target(CATEGORY_WATCHLIST, "list:old-list"), [])
+        result = adapter.add(CATEGORY_WATCHLIST, [_movie("42")], "list:old-list")
+        self.assertEqual(repaired, ["old-list"])
+        self.assertEqual(result["added"], 1)
+        self.assertEqual(client.added[0][0], "new-list")
+
 
 class MdbListProviderTests(unittest.TestCase):
     """MDBList reads and writes: its own sync API plus the user's static lists."""
