@@ -5688,8 +5688,10 @@ def api_profile_pairs_run():
     if body.get("scope") == "account":
         list_ids = {str(row.get("pair_id") or row.get("id"))
                     for row in private_profile.get("options", {}).get("list_sync_routes", [])}
-        pairs = [pair for pair in pairs if pair.pair_id not in list_ids and not pair.target_list
+        pairs = [pair for pair in pairs if pair.pair_id not in list_ids and not pair.name.startswith("Main Watchlist ·") and not pair.target_list
                  and not any(str(key).startswith(("list:", "custom:", "public:")) for key in pair.source_lists)]
+    elif body.get("scope") == "watchlists":
+        pairs = [pair for pair in pairs if pair.name.startswith("Main Watchlist ·") and "watchlist" in pair.categories]
     elif body.get("scope") == "lists":
         list_ids = {str(row.get("pair_id") or row.get("id")) for row in private_profile.get("options", {}).get("list_sync_routes", [])}
         pairs = [pair for pair in pairs if pair.pair_id in list_ids]

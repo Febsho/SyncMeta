@@ -76,6 +76,19 @@ class WebTests(unittest.TestCase):
         self.assertEqual(filtered.json["matched"], 6)
         adapter.fetch.assert_called_once_with(web.CATEGORY_WATCHLIST)
 
+    def test_main_watchlist_runs_are_scoped_to_watchlists(self) -> None:
+        profile = self._make_bare_profile()
+        self._login(profile)
+        web._profile_store.update_sync_pairs(profile["profile_id"], [{
+            "pair_id": "main-watchlist-test", "name": "Main Watchlist · SIMKL → Trakt",
+            "source": "simkl", "target": "trakt", "categories": ["watchlist"],
+            "removal_mode": "additive", "mode": "one_way", "enabled": True,
+        }])
+        account = self.client.post("/api/profile/pairs/run", json={"scope": "account", "dry_run": True})
+        watchlists = self.client.post("/api/profile/pairs/run", json={"scope": "watchlists", "dry_run": True})
+        self.assertEqual(account.status_code, 400)
+        self.assertNotEqual(watchlists.status_code, 400)
+
     def test_rewatch_preferences_persist_and_configure_destination_adapters(self) -> None:
         credentials = _blank_credentials()
         credentials['pmdb']['api_key'] = 'test-pmdb'

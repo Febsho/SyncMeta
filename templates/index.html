@@ -1197,6 +1197,10 @@
     .watchlist-service-tools input{min-width:0;flex:1}.watchlist-poster-strip{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-inline:contain;padding:8px 0 12px;scroll-snap-type:x proximity}
     .watchlist-poster-card{flex:0 0 94px;min-width:0;scroll-snap-align:start}.watchlist-poster-card img,.watchlist-poster-fallback{display:block;width:94px;height:141px;object-fit:cover;border-radius:8px;background:var(--z800)}
     .watchlist-poster-fallback{padding:10px;display:grid;place-items:center;text-align:center;color:var(--z400);font-size:11px;overflow-wrap:anywhere}.watchlist-poster-card small{display:block;margin-top:5px;color:var(--z300);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+    .sync-route-group{border:1px solid var(--z800);border-radius:14px;padding:0 12px 12px;margin:12px 0;background:var(--z950)}
+    .sync-route-group>summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;padding:15px 4px;list-style:none}
+    .sync-route-group>summary::-webkit-details-marker{display:none}.sync-route-group>summary .catalog-note{margin-left:auto}
+    .sync-route-group .pair-card{margin-top:8px}
     #list-sync-error{margin:14px 0;color:var(--z300);overflow-wrap:anywhere}
     @media(max-width:600px){.list-selected-row{align-items:flex-start}.list-selected-row .btn{padding:6px}.list-flow-grid{grid-template-columns:1fr}}
 
@@ -1347,6 +1351,7 @@
       <div class="nav-links">
         <button class="nav-link" data-nav="overview" style="display:none">Overview</button>
         <button class="nav-link" data-nav="list-sync" style="display:none">Sync</button>
+        <button class="nav-link" data-nav="watchlists" style="display:none">Watchlists</button>
         <button class="nav-link" data-nav="lists" style="display:none">Lists</button>
         <button class="nav-link" data-nav="activity" style="display:none">Activity</button>
         <button class="nav-link" data-nav="issues" style="display:none">Issues<span class="nav-badge hidden" id="nav-issues-badge" aria-hidden="true">0</span></button>
@@ -1503,7 +1508,6 @@
         <h1 class="page-title">Sync</h1>
         <p class="page-sub">Keep account statuses and watch history in sync between services. Custom lists are managed in Lists.</p>
         <div class="cards activity-cards" id="sync-cards" style="margin-bottom:20px"></div>
-        <div class="panel" style="margin-bottom:20px"><div class="panel-header"><span>Main Watchlist</span></div><div class="panel-body"><p class="page-sub" style="margin-top:0">Choose one connected service as the source for Plan to Watch. Copy its titles to the selected services. The first setup only adds missing titles; it does not delete anything.</p><div id="main-watchlist-builder" class="sync-builder"><div class="builder-empty">Loading connected watchlists…</div></div></div></div>
         <div class="panel">
           <div class="panel-header">
             <span>Sync routes</span>
@@ -1520,7 +1524,7 @@
               <div class="sync-scope-note"><strong>Account data</strong><span>Watch History, Watchlist / Plan to Watch, Continue Watching and Dropped. Looking for a custom list? <button type="button" class="text-button" onclick="switchView('lists')">Open Lists →</button></span></div>
               <div class="feature-requirements"><strong>Before syncing:</strong> Connect each source and destination in Settings → Connections. Writing requires a valid service token or API key. Only data types supported by both selected services can be chosen; AniList handles anime only. SIMKL Custom Lists require AUTH V2 with media:write and a PRO/VIP account.</div>
               <div class="sync-builder-grid">
-                <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">1</span>Destination</div><select id="multi-sync-target" aria-label="Sync destination"></select></div>
+                <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">1</span>Destinations</div><select id="multi-sync-target" aria-label="Primary sync destination"></select><div class="catalog-note">Add other destinations below:</div><div class="sync-source-grid" id="multi-sync-extra-targets"></div></div>
                 <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">2</span>Sources</div><div class="sync-source-grid" id="multi-sync-sources"></div></div>
                 <div class="sync-builder-step wide"><div class="sync-builder-label"><span class="sync-builder-num">3</span>Content <button class="text-button" type="button" id="btn-sync-select-compatible">Select compatible</button></div><div class="sync-category-grid" id="multi-sync-categories"></div></div>
               </div>
@@ -1534,6 +1538,12 @@
             <div id="pairs-results" style="margin-top:12px"></div></div>
           </div>
         </div>
+      </div>
+
+      <div id="view-watchlists" style="display:none">
+        <h1 class="page-title">Watchlists</h1>
+        <p class="page-sub">Browse each connected service, choose a Main Watchlist and keep the selected destinations updated automatically.</p>
+        <div class="panel"><div class="panel-header"><span>Watchlist connections</span><span class="actions-bar" style="margin-top:0"><button class="btn btn-sm" type="button" id="btn-watchlists-preview" onclick="runPairs(null,true)">Preview changes</button><button class="btn btn-sm" type="button" id="btn-watchlists-run" onclick="runPairs(null,false)">Sync watchlists now</button></span></div><div class="panel-body"><div id="main-watchlist-builder" class="sync-builder"><div class="builder-empty">Loading connected watchlists…</div></div><div id="watchlist-progress" aria-live="polite"></div></div></div>
       </div>
 
       <div id="view-lists" style="display:none">
@@ -4134,7 +4144,7 @@
     // The top-level destinations. Everything the old six-view nav offered
     // still exists — it moved into one of these, and the aliases below keep old
     // deep links and in-app calls working.
-    const VIEW_IDS = ['overview', 'list-sync', 'lists', 'activity', 'issues', 'settings'];
+    const VIEW_IDS = ['overview', 'list-sync', 'watchlists', 'lists', 'activity', 'issues', 'settings'];
     const VIEW_ALIASES = {
       dashboard: 'overview',
       'sync-now': 'overview',
@@ -4146,6 +4156,7 @@
       sync: 'list-sync',
       rules: 'list-sync',
       lists: 'lists',
+      watchlist: 'watchlists',
       behavior: 'list-sync',
       connections: 'settings',
     };
@@ -4154,7 +4165,7 @@
     let currentView = 'overview';
 
     function movePairProgress(target) {
-      const host = el(target === 'lists' ? 'list-sync-progress' : 'pair-progress-home');
+      const host = el(target === 'lists' ? 'list-sync-progress' : target === 'watchlists' ? 'watchlist-progress' : 'pair-progress-home');
       const panel = el('pairs-live-panel');
       const results = el('pairs-results');
       if (!host) return;
@@ -4167,7 +4178,7 @@
       const requested = name;
       const target = VIEW_IDS.includes(name) ? name : (VIEW_ALIASES[name] || 'overview');
       currentView = target;
-      if (target === 'lists' || target === 'list-sync') movePairProgress(target);
+      if (target === 'lists' || target === 'list-sync' || target === 'watchlists') movePairProgress(target);
       document.querySelectorAll('.nav-link').forEach(link => {
         const isActive = link.dataset.nav === target;
         link.classList.toggle('active', isActive);
@@ -4197,6 +4208,7 @@
       if (target === 'list-sync') {
         fetchPairs();
       }
+      if (target === 'watchlists') fetchPairs();
       if (target === 'lists') fetchListSyncRoutes();
       if (target === 'activity') {
         renderActivityPage();
@@ -8296,7 +8308,7 @@
     if (multiSyncTarget) multiSyncTarget.addEventListener('change', updateMultiSyncBuilder);
     const multiSourceBuilder = el('multi-source-builder');
     if (multiSourceBuilder) multiSourceBuilder.addEventListener('change', event => {
-      if (event.target && (event.target.matches('[data-multi-source]') || event.target.matches('[data-multi-category]'))) updateMultiSyncBuilder();
+      if (event.target && (event.target.matches('[data-multi-source]') || event.target.matches('[data-multi-category]') || event.target.matches('[data-multi-extra-target]'))) updateMultiSyncBuilder();
     });
     const multiSyncAdd = el('btn-multi-sync-add');
     if (multiSyncAdd) multiSyncAdd.addEventListener('click', createMultiSourceRoutes);
@@ -11303,6 +11315,7 @@
 
     let mainWatchlistSource = '';
     let mainWatchlistTargets = new Set();
+    let mainWatchlistMode = 'additive';
     const mainWatchlistPreviews = new Map();
     const mainWatchlistPreviewRequests = new Map();
     function watchlistServiceCard(provider) {
@@ -11336,23 +11349,26 @@
       if (!providers.length) { node.innerHTML = '<div class="builder-empty">Connect a service in Settings → Connections to see its watchlist here.</div>'; return; }
       if (!providers.some(p => p.key === mainWatchlistSource)) mainWatchlistSource = providers[0].key;
       const targets = providers.filter(p => p.key !== mainWatchlistSource && quickSyncSupportedCategories(mainWatchlistSource,p.key).some(c => c.key === 'watchlist'));
+      const hasSavedMain = pairsState.pairs.some(pair=>String(pair.name||'').startsWith('Main Watchlist ·'));
       mainWatchlistTargets = new Set([...mainWatchlistTargets].filter(key => targets.some(p => p.key === key)));
-      node.innerHTML = `<div class="sync-builder-head"><div><div class="sync-builder-title">Your connected watchlists</div><div class="sync-builder-copy">The selected Main Watchlist supplies Plan to Watch titles. Choose where to copy them.</div></div><span class="pair-badge">One-way · Add only</span></div>
+      node.innerHTML = `<div class="sync-builder-head"><div><div class="sync-builder-title">Your connected watchlists</div><div class="sync-builder-copy">The selected Main Watchlist supplies Plan to Watch titles. Changes are checked automatically every 12 hours.</div></div><span class="pair-badge">Automatic · 12 hours</span></div>
         <div class="sync-builder-grid"><div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">1</span>Main Watchlist</div><div class="sync-source-grid">${providers.map(watchlistServiceCard).join('')}</div></div>
         <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">2</span>Copy to</div><div class="sync-source-grid">${targets.length ? targets.map(p => `<label class="sync-choice service-choice"><input type="checkbox" data-main-watchlist-target value="${escAttr(p.key)}" ${mainWatchlistTargets.has(p.key) ? 'checked' : ''}>${serviceMark(p.key)}<span><strong>${esc(p.label)}</strong><small>Writable Watchlist</small></span></label>`).join('') : '<div class="builder-empty">Connect another service that accepts Watchlist titles.</div>'}</div></div></div>
-        <div class="feature-requirements"><strong>How it works:</strong> Saving creates one route from the Main Watchlist to each checked service. Existing titles on destinations stay intact; removals can be configured later in the advanced route. SIMKL uses Plan to Watch; PublicMetaDB receives only planned titles.</div>
-        <div class="sync-builder-foot"><span class="sync-builder-summary">${mainWatchlistTargets.size} destination${mainWatchlistTargets.size === 1 ? '' : 's'} selected</span><button class="btn btn-primary" type="button" id="btn-main-watchlist-save" ${mainWatchlistTargets.size ? '' : 'disabled'}>Save watchlist routes</button></div>`;
+        <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">3</span>When Main changes</div><select id="main-watchlist-mode"><option value="additive" ${mainWatchlistMode==='additive'?'selected':''}>Only add missing titles</option><option value="mirror" ${mainWatchlistMode==='mirror'?'selected':''}>Fully match Main · remove extra titles</option></select></div>
+        <div class="feature-requirements"><strong>How it works:</strong> SyncMeta checks for changes every 12 hours. “Only add” preserves extra titles on destinations. “Fully match” can remove titles you added there manually; review the preview before the first full match. SIMKL uses Plan to Watch; PublicMetaDB receives only planned titles.</div>
+        <div class="sync-builder-foot"><span class="sync-builder-summary">${mainWatchlistTargets.size} destination${mainWatchlistTargets.size === 1 ? '' : 's'} selected</span><button class="btn btn-primary" type="button" id="btn-main-watchlist-save" ${mainWatchlistTargets.size||hasSavedMain ? '' : 'disabled'}>Save watchlist settings</button></div>`;
       node.querySelectorAll('input[name="main-watchlist-source"]').forEach(input => input.addEventListener('change',()=>{mainWatchlistSource=input.value;renderMainWatchlistBuilder();}));
       node.querySelectorAll('[data-watchlist-preview]').forEach(button => button.addEventListener('click',()=>loadMainWatchlistPreview(button.dataset.watchlistPreview,{refresh:true})));
       node.querySelectorAll('[data-watchlist-more]').forEach(button => button.addEventListener('click',()=>loadMainWatchlistPreview(button.dataset.watchlistMore,{more:true})));
       node.querySelectorAll('[data-watchlist-filter]').forEach(input => {let timer;input.addEventListener('input',()=>{clearTimeout(timer);const provider=input.dataset.watchlistFilter;timer=setTimeout(()=>loadMainWatchlistPreview(provider),350);});});
       node.querySelectorAll('[data-main-watchlist-target]').forEach(input => input.addEventListener('change',()=>{if(input.checked)mainWatchlistTargets.add(input.value);else mainWatchlistTargets.delete(input.value);renderMainWatchlistBuilder();}));
+      el('main-watchlist-mode')?.addEventListener('change',event=>{mainWatchlistMode=event.target.value;renderMainWatchlistBuilder();});
       el('btn-main-watchlist-save')?.addEventListener('click',saveMainWatchlistRoutes);
     }
 
     async function saveMainWatchlistRoutes() {
       const source = mainWatchlistSource, targets = [...mainWatchlistTargets];
-      if (!source || !targets.length) return;
+      if (!source) return;
       if (pairsState.pairs.some(pair => pair.enabled !== false && pair.mode === 'two_way' && (pair.categories || []).includes('watchlist') && targets.some(target => (pair.source === source && pair.target === target) || (pair.source === target && pair.target === source)))) {
         showToast('Remove the existing two-way Watchlist route before choosing a Main Watchlist for those services.',true,false);
         return;
@@ -11366,61 +11382,70 @@
         pairsState.pairs = pairsState.pairs.map(pair => {
           const obsoleteMain = String(pair.name || '').startsWith('Main Watchlist ·') && (pair.source !== source || !targets.includes(pair.target));
           const betweenSelected = targets.some(target => (pair.source === source && pair.target === target) || (pair.source === target && pair.target === source));
+          if (!obsoleteMain && pair.source === source && targets.includes(pair.target) && String(pair.name || '').startsWith('Main Watchlist ·')) return pair;
           if (!(obsoleteMain || betweenSelected) || !(pair.categories || []).includes('watchlist')) return pair;
           return {...pair,categories:pair.categories.filter(category => category !== 'watchlist')};
         }).filter(pair => pair.categories.length);
         for (const target of targets) {
-          pairsState.pairs.push({pair_id:'',name:`Main Watchlist · ${providerLabel(source)} → ${providerLabel(target)}`,source,target,categories:['watchlist'],source_lists:[],target_list:'',removal_mode:'additive',mode:'one_way',enabled:true,auto_sync:false,interval_seconds:43200});
+          const existing = pairsState.pairs.find(pair => pair.source === source && pair.target === target && String(pair.name || '').startsWith('Main Watchlist ·'));
+          if (existing) {existing.removal_mode=mainWatchlistMode;existing.auto_sync=true;existing.interval_seconds=43200;existing.enabled=true;continue;}
+          pairsState.pairs.push({pair_id:'',name:`Main Watchlist · ${providerLabel(source)} → ${providerLabel(target)}`,source,target,categories:['watchlist'],source_lists:[],target_list:'',removal_mode:mainWatchlistMode,mode:'one_way',enabled:true,auto_sync:true,interval_seconds:43200});
         }
         if (!(await savePairs(false))) { pairsState.pairs = before;renderPairs();renderMainWatchlistBuilder();return; }
-        showToast(`Main Watchlist saved for ${targets.length} destination${targets.length===1?'':'s'}. Preview or run the routes below.`,false,true);
-      } finally { if(button && button.isConnected) {button.disabled=false;button.textContent='Save watchlist routes';} }
+        showToast(targets.length ? `Main Watchlist saved for ${targets.length} destination${targets.length===1?'':'s'}. Automatic checks run every 12 hours.` : 'Watchlist syncing disabled for all destinations.',false,true);
+      } finally { if(button && button.isConnected) {button.disabled=false;button.textContent='Save watchlist settings';} }
     }
 
     function updateMultiSyncBuilder() {
       const targetNode = el('multi-sync-target');
+      const extraTargetsNode = el('multi-sync-extra-targets');
       const sourcesNode = el('multi-sync-sources');
       const categoriesNode = el('multi-sync-categories');
       const addButton = el('btn-multi-sync-add');
       if (!targetNode || !sourcesNode || !categoriesNode) return;
       const previousTarget = targetNode.value;
+      const previousExtraTargets = new Set([...extraTargetsNode.querySelectorAll('input:checked')].map(node=>node.value));
       const previousSources = new Set(Array.from(sourcesNode.querySelectorAll('input:checked')).map(node => node.value));
       const previousCategories = new Set(Array.from(categoriesNode.querySelectorAll('input:checked')).map(node => node.value));
       const providers = (pairsState.providers || []).filter(provider => provider.configured && provider.key !== 'library');
       const targets = providers.filter(provider => (provider.writes || []).some(key => ACCOUNT_CATEGORY_COPY[key]));
       targetNode.innerHTML = targets.length ? targets.map(provider => `<option value="${escAttr(provider.key)}">${esc(provider.label)}</option>`).join('') : '<option value="">Connect a writable service first</option>';
       targetNode.value = targets.some(p => p.key === previousTarget) ? previousTarget : (targets.find(p => p.key === 'pmdb') || targets[0] || {}).key || '';
-      const sources = providers.filter(provider => provider.key !== targetNode.value && (provider.reads || []).length);
+      extraTargetsNode.innerHTML = targets.filter(p=>p.key!==targetNode.value).map(p=>`<label class="sync-choice service-choice"><input type="checkbox" data-multi-extra-target value="${escAttr(p.key)}" ${previousExtraTargets.has(p.key)?'checked':''}>${serviceMark(p.key)}<span><strong>${esc(p.label)}</strong></span></label>`).join('');
+      const chosenTargets = [targetNode.value,...[...extraTargetsNode.querySelectorAll('input:checked')].map(node=>node.value)];
+      const sources = providers.filter(provider => !chosenTargets.includes(provider.key) && (provider.reads || []).length);
       sourcesNode.innerHTML = sources.length ? sources.map(provider => {
-        const supported = quickSyncSupportedCategories(provider.key, targetNode.value);
+        const supported = chosenTargets.flatMap(target=>quickSyncSupportedCategories(provider.key,target));
         return `<label class="sync-choice service-choice"><input type="checkbox" value="${escAttr(provider.key)}" data-multi-source ${previousSources.has(provider.key) ? 'checked' : ''} ${supported.length ? '' : 'disabled'}>${serviceMark(provider.key)}<span><strong>${esc(provider.label)}</strong><small>${supported.length ? `${supported.length} compatible types` : 'No compatible account data'}</small></span><span class="choice-check" aria-hidden="true">✓</span></label>`;
       }).join('') : `<div class="builder-empty">Connect a second service to create a direct route. <button class="text-button" type="button" onclick="switchView('connections')">Connect services →</button></div>`;
       const selected = Array.from(sourcesNode.querySelectorAll('input:checked:not(:disabled)')).map(node => node.value);
       categoriesNode.innerHTML = Object.entries(ACCOUNT_CATEGORY_COPY).map(([key, copy]) => {
-        const compatible = selected.filter(source => quickSyncSupportedCategories(source, targetNode.value).some(category => category.key === key));
+        const compatible = selected.filter(source => chosenTargets.some(target=>quickSyncSupportedCategories(source,target).some(category => category.key === key)));
         const supported = compatible.length > 0;
         const checked = supported && (previousCategories.size ? previousCategories.has(key) : ['history', 'watchlist', 'resume'].includes(key));
         return `<label class="sync-choice category-choice"><input type="checkbox" value="${key}" data-multi-category ${checked ? 'checked' : ''} ${supported ? '' : 'disabled'}><span class="category-symbol" aria-hidden="true">${({history:'✓',watchlist:'+',resume:'▶',dropped:'−'})[key]}</span><span><strong>${copy[0]}</strong><small>${copy[1]}</small><small class="category-coverage">${selected.length ? `${compatible.length} of ${selected.length} sources supported` : 'Select a source above'}</small></span><span class="choice-check" aria-hidden="true">✓</span></label>`;
       }).join('');
       const requested = Array.from(categoriesNode.querySelectorAll('input:checked')).map(node => node.value);
-      const routes = selected.map(source => ({source, categories: quickSyncSupportedCategories(source, targetNode.value).filter(category => requested.includes(category.key))}));
+      const routes = selected.flatMap(source=>chosenTargets.filter(target=>target!==source).map(target=>({source,target,categories:quickSyncSupportedCategories(source,target).filter(category=>requested.includes(category.key))})));
       const runnable = routes.filter(route => route.categories.length);
-      el('multi-sync-route-preview').innerHTML = routes.length ? `<div class="overline">Route preview</div>${routes.map(route => `<div class="route-preview-row"><span>${serviceMark(route.source)}${esc(providerLabel(route.source))}<span class="route-arrow">→</span>${serviceMark(targetNode.value)}${esc(providerLabel(targetNode.value))}</span><small>${route.categories.length ? route.categories.map(category => ACCOUNT_CATEGORY_COPY[category.key][0]).join(' · ') : 'No selected content is supported'}</small></div>`).join('')}` : '';
+      el('multi-sync-route-preview').innerHTML = routes.length ? `<div class="overline">Connections preview</div>${routes.map(route => `<div class="route-preview-row"><span>${serviceMark(route.source)}${esc(providerLabel(route.source))}<span class="route-arrow">→</span>${serviceMark(route.target)}${esc(providerLabel(route.target))}</span><small>${route.categories.length ? route.categories.map(category => ACCOUNT_CATEGORY_COPY[category.key][0]).join(' · ') : 'No selected content is supported'}</small></div>`).join('')}` : '';
       el('multi-sync-summary').textContent = runnable.length ? `${runnable.length} direct route${runnable.length === 1 ? '' : 's'} · Manual · Add only` : 'Select sources and content to see your routes.';
       if (addButton) { addButton.disabled = !runnable.length; addButton.textContent = runnable.length > 1 ? `Create ${runnable.length} routes` : 'Create route'; }
     }
 
     async function createMultiSourceRoutes() {
-      const target = el('multi-sync-target') && el('multi-sync-target').value;
+      const primaryTarget = el('multi-sync-target') && el('multi-sync-target').value;
+      const targets = [primaryTarget,...[...document.querySelectorAll('[data-multi-extra-target]:checked')].map(node=>node.value)].filter(Boolean);
       const sources = Array.from(document.querySelectorAll('[data-multi-source]:checked')).map(node => node.value);
       const requested = Array.from(document.querySelectorAll('[data-multi-category]:checked')).map(node => node.value);
-      if (!target || !sources.length || !requested.length) {
+      if (!targets.length || !sources.length || !requested.length) {
         showToast('Choose a destination, at least one source, and content to sync.', true);
         return;
       }
       let created = 0;
       let updated = 0;
-      sources.forEach(source => {
+      sources.forEach(source => targets.forEach(target => {
+        if (source === target) return;
         const supported = new Set(quickSyncSupportedCategories(source, target).map(category => category.key));
         const categories = requested.filter(category => supported.has(category));
         if (!categories.length) return;
@@ -11439,7 +11464,7 @@
           auto_sync: false, interval_seconds: 43200,
         });
         created += 1;
-      });
+      }));
       renderPairs();
       renderSyncCards();
       updateMultiSyncBuilder();
@@ -11450,7 +11475,7 @@
     function renderSyncCards() {
       const node = el('sync-cards');
       if (!node) return;
-      const pairs = pairsState.pairs || [];
+      const pairs = (pairsState.pairs || []).filter(pair => !String(pair.name || '').startsWith('Main Watchlist ·'));
       const enabled = pairs.filter(p => p.enabled !== false).length;
       const automatic = pairs.filter(p => p.enabled !== false && p.auto_sync).length;
       const problems = pairs.filter(p => p.problem).length;
@@ -12060,12 +12085,17 @@
       const node = el('pairs-list');
       if (!node) return;
       bindPairEvents(node);
-      const visiblePairs = pairsState.pairs.filter(pair => !pair.list_sync_managed);
+      const visiblePairs = pairsState.pairs.filter(pair => !pair.list_sync_managed && !String(pair.name || '').startsWith('Main Watchlist ·'));
       if (!visiblePairs.length) {
         node.innerHTML = '<div class="builder-empty">No account routes yet. Select services and content above, then create your first route.</div>';
         return;
       }
-      node.innerHTML = visiblePairs.map(pair => pairCardHtml(pair, pairsState.pairs.indexOf(pair))).join('');
+      const openGroups = new Set([...node.querySelectorAll('.sync-route-group[open]')].map(group=>group.dataset.source));
+      const groups = new Map();
+      visiblePairs.forEach(pair => {const key=pair.source;const rows=groups.get(key)||[];rows.push(pair);groups.set(key,rows);});
+      node.innerHTML = [...groups].map(([source,rows]) => rows.length === 1
+        ? pairCardHtml(rows[0],pairsState.pairs.indexOf(rows[0]))
+        : `<details class="sync-route-group" data-source="${escAttr(source)}" ${openGroups.has(source)?'open':''}><summary>${serviceMark(source)}<strong>${esc(providerLabel(source))} → ${[...new Set(rows.map(pair=>pair.target))].map(target=>esc(providerLabel(target))).join(', ')}</strong><span class="catalog-note">${rows.length} connections · expand to edit each one</span></summary>${rows.map(pair=>pairCardHtml(pair,pairsState.pairs.indexOf(pair))).join('')}</details>`).join('');
     }
 
     // Bound once on the container: per-element listeners had to be re-attached
@@ -12371,10 +12401,12 @@
       renderRouteScheduleSettings();
       updateMultiSyncBuilder();
       if (!mainWatchlistSource) {
+        const savedMain = pairsState.pairs.find(pair => String(pair.name || '').startsWith('Main Watchlist ·') && (pair.categories || []).includes('watchlist'));
+        if (savedMain) mainWatchlistMode = savedMain.removal_mode === 'mirror' ? 'mirror' : 'additive';
         const watchlistRoutes = pairsState.pairs.filter(pair => pair.enabled !== false && (pair.categories || []).includes('watchlist') && pair.mode !== 'two_way');
         const counts = new Map();watchlistRoutes.forEach(pair => counts.set(pair.source,(counts.get(pair.source)||0)+1));
-        mainWatchlistSource = [...counts].sort((a,b)=>b[1]-a[1])[0]?.[0] || '';
-        mainWatchlistTargets = new Set(watchlistRoutes.filter(pair => pair.source === mainWatchlistSource).map(pair => pair.target));
+        mainWatchlistSource = savedMain?.source || [...counts].sort((a,b)=>b[1]-a[1])[0]?.[0] || '';
+        mainWatchlistTargets = new Set(watchlistRoutes.filter(pair => pair.source === mainWatchlistSource && String(pair.name || '').startsWith('Main Watchlist ·')).map(pair => pair.target));
       }
       renderMainWatchlistBuilder();
     }
@@ -12520,7 +12552,7 @@
     }
 
     async function runPairs(pairId, dryRun) {
-      const buttons = [el('btn-pairs-run'), el('btn-pairs-dry-run'), el('btn-list-sync-run-all'),
+      const buttons = [el('btn-pairs-run'), el('btn-pairs-dry-run'), el('btn-list-sync-run-all'), el('btn-watchlists-run'), el('btn-watchlists-preview'),
         ...document.querySelectorAll('[data-pair-run], [data-pair-dry-run], [data-list-sync-run]:not(:disabled)')].filter(Boolean);
       buttons.forEach(b => { b.disabled = true; });
       const node = el('pairs-results');
@@ -12555,7 +12587,7 @@
         startLiveActivityFeed();
         liveStarted = true;
         const body = { dry_run: !!dryRun, background: true };
-        if (!pairId) body.scope = currentView === 'lists' ? 'lists' : 'account';
+        if (!pairId) body.scope = currentView === 'lists' ? 'lists' : currentView === 'watchlists' ? 'watchlists' : 'account';
         if (pairId) body.pair_id = pairId;
         const result = await apiPost('/api/profile/pairs/run', body);
         if (!result.ok) {
