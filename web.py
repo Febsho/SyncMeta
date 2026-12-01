@@ -2608,8 +2608,6 @@ def _exchange_mdblist_authorization(
     client_secret = str(client_secret or flow_client_secret).strip()
     if not client_id:
         raise ValueError("MDBList client ID is required")
-    if not client_secret:
-        raise ValueError("MDBList client secret is required")
 
     client = MdbListClient(MdbListConfig(client_id=client_id, client_secret=client_secret))
     payload = client.exchange_code_for_token(code, verifier, redirect_uri)
@@ -2669,8 +2667,6 @@ def api_mdblist_auth_start():
 
     if not client_id:
         return _json_error("MDBList client ID is required", 400)
-    if not client_secret:
-        return _json_error("MDBList client secret is required", 400)
     if not redirect_uri:
         return _json_error("A redirect URL is required", 400)
 
@@ -2718,8 +2714,6 @@ def api_mdblist_auth_check():
         return _json_error("Paste the code MDBList showed you", 400)
     if not client_id:
         return _json_error("MDBList client ID is required", 400)
-    if not client_secret:
-        return _json_error("MDBList client secret is required", 400)
 
     pending = _mdblist_pkce_store.take(request.cookies.get(MDBLIST_FLOW_COOKIE_NAME) or "")
     if not pending:

@@ -639,13 +639,11 @@ class CrossSyncService:
             return True
         try:
             return bool(accepts(category, item, target_list))
-        except Exception:
-            # A provider that cannot answer must not block the sync.
-            logger.warning(
-                "%s: accepts() failed for %s; allowing the item",
-                getattr(target, "label", "target"), category, exc_info=True,
-            )
-            return True
+        except Exception as exc:
+            raise RuntimeError(
+                f"{getattr(target, 'label', 'target')} could not determine whether "
+                f"the {category} item is supported"
+            ) from exc
 
     @staticmethod
     def _comparison_key(item: dict, target_list: str) -> str:
@@ -801,7 +799,14 @@ class CrossSyncService:
                 # Nothing portable to match on; count it rather than guessing.
                 result.unmapped += 1
                 continue
-            if not self._target_accepts(target, category, item, target_list):
+            try:
+                accepted = self._target_accepts(target, category, item, target_list)
+            except Exception as exc:
+                message = f"Could not validate {category} destination: {self._describe_error(exc)}"
+                result.errors.append(message)
+                logger.warning("Pair %s: %s", pair.display_name(), message, exc_info=True)
+                return result
+            if not accepted:
                 # The target will not store this. It has to leave the source set
                 # too, not just be refused at the write: an item that stays here
                 # looks present to the diff, so a stale copy already on the

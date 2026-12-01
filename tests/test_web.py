@@ -913,6 +913,13 @@ class WebTests(unittest.TestCase):
         self.assertNotIn("code_verifier", str(data))
         self.assertTrue(parse_qs(urlparse(data["authorize_url"]).query).get("state", [""])[0])
 
+    def test_mdblist_public_pkce_starts_without_client_secret(self) -> None:
+        response = self.client.post("/api/mdblist/auth/start", json={
+            "client_id": "public-app", "redirect_uri": "http://localhost/",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("client_id=public-app", response.get_json()["authorize_url"])
+
     @patch("web.MdbListClient.exchange_code_for_token")
     def test_mdblist_redirect_callback_finishes_auth_automatically(self, exchange) -> None:
         exchange.return_value = {

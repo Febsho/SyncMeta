@@ -130,7 +130,7 @@ class MdbListAuthTests(unittest.TestCase):
         # Authorization lives on the site host, not the API host.
         self.assertTrue(url.startswith("https://mdblist.com/oauth/authorize/?"))
         self.assertIn("code_challenge_method=S256", url)
-        self.assertIn("scope=read+write", url)
+        self.assertIn("scope=write", url)
         self.assertIn("client_id=cid", url)
 
     def test_token_exchange_posts_the_verifier_to_the_trailing_slash_path(self) -> None:
@@ -160,6 +160,14 @@ class MdbListAuthTests(unittest.TestCase):
             client.refresh_access_token()
         self.assertEqual(config.access_token, "new-at")
         self.assertEqual(config.refresh_token, "new-rt")
+
+    def test_public_pkce_exchange_omits_client_secret(self) -> None:
+        client = MdbListClient(MdbListConfig(client_id="public-app"))
+        response = Mock(status_code=200)
+        response.json.return_value = {"access_token": "at"}
+        with patch.object(client._session, "post", return_value=response) as post:
+            client.exchange_code_for_token("code", "verifier", "http://127.0.0.1/callback")
+        self.assertNotIn("client_secret", post.call_args.kwargs["data"])
 
     def test_refresh_without_a_stored_token_fails_loudly(self) -> None:
         client = MdbListClient(MdbListConfig(client_id="cid", client_secret="sec"))

@@ -150,10 +150,10 @@ class LoginReliabilityTests(unittest.TestCase):
             self.assertEqual(client.call_args.args[0].refresh_token,'r')
             self.assertIs(client.call_args.kwargs['token_refreshed_callback'],callback)
 
-    def test_mdblist_checks_missing_secret_before_redirecting_to_provider(self):
+    def test_mdblist_public_pkce_redirects_without_secret(self):
         response = self.client.post('/api/mdblist/auth/start', json={'client_id':'id','redirect_uri':'http://localhost/'})
-        self.assertEqual(response.status_code,400)
-        self.assertIn('secret',response.json['error'])
+        self.assertEqual(response.status_code,200)
+        self.assertIn('code_challenge',response.json['authorize_url'])
 
     def test_mdblist_callback_rejects_missing_or_wrong_state(self):
         from urllib.parse import urlparse, parse_qs

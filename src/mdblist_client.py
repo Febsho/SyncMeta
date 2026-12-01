@@ -558,7 +558,7 @@ class MdbListClient:
             "client_id": self._config.client_id,
             "redirect_uri": redirect_uri,
             "response_type": "code",
-            "scope": "read write",
+            "scope": "write",
             "code_challenge": code_challenge,
             "code_challenge_method": "S256",
         }
@@ -583,24 +583,28 @@ class MdbListClient:
         return response.json() or {}
 
     def exchange_code_for_token(self, code: str, code_verifier: str, redirect_uri: str) -> dict:
-        return self._token_request({
+        data = {
             "grant_type": "authorization_code",
             "code": code,
             "redirect_uri": redirect_uri,
             "client_id": self._config.client_id,
-            "client_secret": self._config.client_secret,
             "code_verifier": code_verifier,
-        })
+        }
+        if self._config.client_secret:
+            data["client_secret"] = self._config.client_secret
+        return self._token_request(data)
 
     def refresh_access_token(self) -> dict:
         if not str(self._config.refresh_token or "").strip():
             raise RuntimeError("No MDBList refresh token stored")
-        payload = self._token_request({
+        data = {
             "grant_type": "refresh_token",
             "refresh_token": self._config.refresh_token,
             "client_id": self._config.client_id,
-            "client_secret": self._config.client_secret,
-        })
+        }
+        if self._config.client_secret:
+            data["client_secret"] = self._config.client_secret
+        payload = self._token_request(data)
         # Adopt the new token immediately so the in-flight call can be retried.
         if payload.get("access_token"):
             self._config.access_token = str(payload["access_token"])

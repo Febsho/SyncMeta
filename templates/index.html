@@ -1938,7 +1938,7 @@
                   <div class="conn-card-desc">Your MDBList lists, watchlist, collection and watch history. An API key is enough to read; connect with OAuth to also write back to MDBList.</div>
                   <div class="form-row"><label for="mdblist-api-key">API Key</label><input type="password" id="mdblist-api-key" placeholder="From mdblist.com settings" autocomplete="off"><div class="hint"><a href="https://mdblist.com/" target="_blank" rel="noopener">Open MDBList</a> and copy the API key from settings.</div></div>
                   <div class="form-row manual-oauth"><label for="mdblist-client-id">Client ID</label><input type="text" id="mdblist-client-id" placeholder="From mdblist.com/developer" autocomplete="off"><div class="hint">Create an app at <a href="https://mdblist.com/developer/" target="_blank" rel="noopener">mdblist.com/developer</a> to sync <em>into</em> MDBList.</div></div>
-                  <div class="form-row manual-oauth"><label for="mdblist-client-secret">Client Secret</label><input type="password" id="mdblist-client-secret" placeholder="From mdblist.com/developer" autocomplete="off"></div>
+                  <div class="form-row manual-oauth"><label for="mdblist-client-secret">Client Secret (optional for Public PKCE)</label><input type="password" id="mdblist-client-secret" placeholder="Only for confidential OAuth apps" autocomplete="off"></div>
                   <div class="form-row manual-oauth">
                     <label for="mdblist-redirect-url">Redirect URL</label>
                     <div class="copy-row">
@@ -1949,7 +1949,7 @@
                   </div>
                   <div class="actions-bar" style="margin-top:0">
                     <button class="btn btn-sm" id="btn-mdblist-auth" onclick="startMdbListAuth()">Connect MDBList</button>
-                    <span class="actions-meta" id="mdblist-auth-status">Enter your client ID and secret, then connect.</span>
+                    <span class="actions-meta" id="mdblist-auth-status">Enter your client ID, then connect. A Public PKCE app needs no secret.</span>
                   </div>
                   <div class="connection-health" id="connection-health-mdblist"><div class="connection-health-copy"><strong>Not checked</strong><span>Test this saved connection.</span></div><button class="btn btn-sm" type="button" onclick="testConnections('mdblist')">Test</button></div>
                 </div>
@@ -2625,10 +2625,6 @@
     async function startMdbListAuth() {
       const btn = el('btn-mdblist-auth');
       const clientId = el('mdblist-client-id').value.trim();
-      if (!hostedOAuth.mdblist && !clientId && !hasSavedSecret('mdblist', 'client_secret_saved')) {
-        setMdbListAuthStatus('Enter your MDBList client ID first.', true);
-        return;
-      }
       beginConnectionAuth();
       if (btn) { btn.disabled = true; btn.textContent = 'Starting...'; }
       try {
