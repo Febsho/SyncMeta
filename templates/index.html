@@ -1189,6 +1189,9 @@
     .list-selected-row{padding:12px;border:1px solid var(--z800);border-radius:10px;margin-top:8px}
     .list-selected-row>span{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
     .list-selected{margin-bottom:16px}.list-flow-grid>section{min-width:0}
+    .feature-requirements{margin:10px 0 16px;padding:12px 14px;border:1px solid var(--z800);border-radius:10px;background:var(--z950);color:var(--z400);font-size:12px;line-height:1.55}
+    .feature-requirements strong{color:var(--z100)}
+    .list-bulk-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
     #list-sync-error{margin:14px 0;color:var(--z300);overflow-wrap:anywhere}
     @media(max-width:600px){.list-selected-row{align-items:flex-start}.list-selected-row .btn{padding:6px}.list-flow-grid{grid-template-columns:1fr}}
 
@@ -1509,6 +1512,7 @@
             <div class="sync-builder" id="multi-source-builder">
               <div class="sync-builder-head"><div><div class="sync-builder-title">Choose what stays in sync</div><div class="sync-builder-copy">Choose a destination, select your sources, then pick compatible account data. Review the exact routes before saving.</div></div><span class="pair-badge">Service to service</span></div>
               <div class="sync-scope-note"><strong>Account data</strong><span>Watch History, Watchlist / Plan to Watch, Continue Watching and Dropped. Looking for a custom list? <button type="button" class="text-button" onclick="switchView('lists')">Open Lists →</button></span></div>
+              <div class="feature-requirements"><strong>Before syncing:</strong> Connect each source and destination in Settings → Connections. Writing requires a valid service token or API key. Only data types supported by both selected services can be chosen; AniList handles anime only. SIMKL Custom Lists require AUTH V2 with media:write and a PRO/VIP account.</div>
               <div class="sync-builder-grid">
                 <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">1</span>Destination</div><select id="multi-sync-target" aria-label="Sync destination"></select></div>
                 <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">2</span>Sources</div><div class="sync-source-grid" id="multi-sync-sources"></div></div>
@@ -1528,9 +1532,10 @@
 
       <div id="view-lists" style="display:none">
         <h1 class="page-title">Lists</h1>
-        <p class="page-sub">Custom lists, directly between your services. Choose a source list and a supported destination.</p>
+        <p class="page-sub">Custom lists, directly between your services. Select one or all available lists; each gets its own destination.</p>
+        <div class="feature-requirements"><strong>Requirements:</strong> Connect both services in Settings → Connections. SIMKL Custom Lists need an AUTH V2 token with media:write and SIMKL PRO/VIP. MDBList needs an API key or OAuth connection. A writable destination list must be owned by your account. SIMKL uses separate lists for Movies, TV and Anime.</div>
         <div class="panel">
-          <div class="panel-header"><span>Synced Lists</span><button class="btn btn-sm btn-primary" type="button" id="btn-list-sync-create">Add list sync</button></div>
+          <div class="panel-header"><span>Synced Lists</span><span class="actions-bar" style="margin-top:0"><button class="btn btn-sm" type="button" id="btn-list-sync-run-all" onclick="runPairs(null,false)">Sync all lists now</button><button class="btn btn-sm btn-primary" type="button" id="btn-list-sync-create">Add list sync</button></span></div>
           <div class="panel-body" id="list-sync-editor" style="display:none"></div>
           <div class="panel-body" id="list-sync-progress" aria-live="polite"></div>
           <div class="panel-body" id="list-sync-routes"><div class="empty">Loading synced lists...</div></div>
@@ -1807,6 +1812,7 @@
                   <div class="conn-card-pmdb-meta">
                     <div class="conn-card-title" style="margin-bottom:4px"><img class="service-logo" src="/static/services/pmdb.svg" width="36" height="36" alt=""><span class="dot" id="dot-pmdb"></span> PublicMetaDB</div>
                     <div class="conn-card-desc" style="margin-bottom:0">Lists, watchlist, collection, and history. Use it as a source or target in any compatible pair.</div>
+                    <div class="hint">Needed: a PublicMetaDB API key. To create or update lists, the key must belong to the destination account.</div>
                   </div>
                   <div class="conn-card-pmdb-field">
                     <div class="form-row" style="margin-bottom:0"><label for="pmdb-api-key">API Key</label><input type="password" id="pmdb-api-key" placeholder="pm-..." autocomplete="off"><div class="hint"><a href="https://publicmetadb.com/api-docs" target="_blank" rel="noopener">Get your API key from PublicMetaDB</a></div></div>
@@ -1818,7 +1824,8 @@
                 <div class="conn-card-pmdb">
                   <div class="conn-card-pmdb-meta">
                     <div class="conn-card-title" style="margin-bottom:4px"><img class="service-logo" src="/static/services/tmdb.png" width="36" height="36" alt=""><span class="dot" id="dot-tmdb"></span> TMDB <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:8px">Optional</span></div>
-                    <div class="conn-card-desc" style="margin-bottom:0">Used only by the Library view to show posters and titles for your lists and watch history.</div>
+                    <div class="conn-card-desc" style="margin-bottom:0">Optional metadata lookup for posters, titles and matching. TMDB is not a sync destination.</div>
+                    <div class="hint">Needed for artwork and metadata lookups: a TMDB v3 API key or v4 read token.</div>
                   </div>
                   <div class="conn-card-pmdb-field">
                     <div class="form-row" style="margin-bottom:0"><label for="tmdb-api-key">API Key</label><input type="password" id="tmdb-api-key" placeholder="v3 API key or v4 read access token" autocomplete="off"><div class="hint"><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Get a free API key from themoviedb.org</a></div></div>
@@ -1830,6 +1837,7 @@
                 <div class="conn-card form-section" id="connection-card-simkl">
                   <div class="conn-card-title"><img class="service-logo" src="/static/services/simkl.svg" width="36" height="36" alt=""><span class="dot" id="dot-simkl"></span> SIMKL</div>
                   <div class="conn-card-desc" id="simkl-connection-version">Movies, shows, anime, watch history, and AUTH V2 device auth.</div>
+                  <div class="hint">Account sync: connected SIMKL token. Custom Lists: SIMKL PRO/VIP, AUTH V2 app and token with media:read and media:write. A V1 token cannot access Custom Lists.</div>
                   <div class="hint manual-oauth" style="margin-bottom:10px">Create an app at <a href="https://simkl.com/settings/developer/" target="_blank" rel="noopener">simkl.com/settings/developer</a>, then paste the credentials below. Use the redirect URL if asked.</div>
                   <div class="form-row manual-oauth">
                     <label for="simkl-redirect-url">Redirect URL</label>
@@ -1863,6 +1871,7 @@
                 <div class="conn-card form-section" id="connection-card-trakt">
                   <div class="conn-card-title"><img class="service-logo" src="/static/services/trakt.svg" width="36" height="36" alt=""><span class="dot" id="dot-trakt"></span> Trakt <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:auto">Optional</span></div>
                   <div class="conn-card-desc">Watchlist, watch history, collections, custom lists, resume progress, and device auth.</div>
+                  <div class="hint">Needed: a Trakt account, app Client ID and Client Secret, then authorize the account. Writing to Trakt requires the saved access token.</div>
                   <input type="checkbox" id="trakt-watchlist-movies-toggle" checked class="hidden">
                   <input type="checkbox" id="trakt-watchlist-shows-toggle" checked class="hidden">
                   <div class="hint manual-oauth" style="margin-bottom:10px">Create an app at <a href="https://trakt.tv/oauth/applications" target="_blank" rel="noopener">trakt.tv/oauth/applications</a>, then paste the credentials below. Use the redirect URI if asked.</div>
@@ -1900,6 +1909,7 @@
                 <div class="conn-card form-section" id="connection-card-anilist">
                   <div class="conn-card-title"><img class="service-logo" src="/static/services/anilist.png" width="36" height="36" alt=""><span class="dot" id="dot-anilist"></span> AniList <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:auto">Optional</span></div>
                   <div class="conn-card-desc">Anime list sync directly from AniList.</div>
+                  <div class="hint">Reading public anime lists needs a username. Writing to your AniList lists needs an authorized access token. AniList does not store movie or live-action TV lists here.</div>
                   <div class="form-row"><label for="anilist-username">Username</label><input type="text" id="anilist-username" placeholder="Your AniList username" autocomplete="off"><div class="hint">Leave empty if anime should come only from SIMKL.</div></div>
                   <div class="form-row manual-oauth"><label for="anilist-client-id">Client ID <span style="font-size:11px;color:var(--z600);font-weight:400">Optional</span></label><input type="text" id="anilist-client-id" placeholder="From anilist.co/settings/developer" autocomplete="off"></div>
                   <div class="form-row manual-oauth"><label for="anilist-client-secret">Client Secret</label><input type="password" id="anilist-client-secret" placeholder="From anilist.co/settings/developer" autocomplete="off"></div>
@@ -1936,6 +1946,7 @@
                 <div class="conn-card form-section" id="connection-card-mdblist">
                   <div class="conn-card-title"><img class="service-logo" src="/static/services/mdblist.png" width="36" height="36" alt=""><span class="dot" id="dot-mdblist"></span> MDBList <span style="font-size:11px;color:var(--z600);font-weight:400;margin-left:auto">Optional</span></div>
                   <div class="conn-card-desc">Your MDBList lists, watchlist, collection and watch history. An API key is enough to read; connect with OAuth to also write back to MDBList.</div>
+                  <div class="hint">Needed: an MDBList API key or OAuth connection. OAuth Public PKCE requires a Client ID and the exact Redirect URL; a Client Secret is only needed for confidential apps. Static lists can be destinations; dynamic lists are read-only.</div>
                   <div class="form-row"><label for="mdblist-api-key">API Key</label><input type="password" id="mdblist-api-key" placeholder="From mdblist.com settings" autocomplete="off"><div class="hint"><a href="https://mdblist.com/" target="_blank" rel="noopener">Open MDBList</a> and copy the API key from settings.</div></div>
                   <div class="form-row manual-oauth"><label for="mdblist-client-id">Client ID</label><input type="text" id="mdblist-client-id" placeholder="From mdblist.com/developer" autocomplete="off"><div class="hint">Create an app at <a href="https://mdblist.com/developer/" target="_blank" rel="noopener">mdblist.com/developer</a> to sync <em>into</em> MDBList.</div></div>
                   <div class="form-row manual-oauth"><label for="mdblist-client-secret">Client Secret (optional for Public PKCE)</label><input type="password" id="mdblist-client-secret" placeholder="Only for confidential OAuth apps" autocomplete="off"></div>
@@ -4293,7 +4304,7 @@
           <div class="list-flow-grid">
             <section><label class="list-field"><span>1 · Find source lists</span><select id="list-source-provider">${options(providers)}</select></label>
               <div style="display:flex;gap:8px"><input class="input" type="search" id="list-source-search" placeholder="Search lists…" aria-label="Search source lists" style="min-width:0;flex:1"><button class="btn" type="button" id="list-search-button">Search</button></div>
-              <p class="muted" id="list-search-hint"></p><div id="list-search-results" class="list-search-results" aria-live="polite"></div>
+              <p class="muted" id="list-search-hint"></p><div class="list-bulk-actions"><button class="btn btn-sm" type="button" id="list-select-visible">Select all shown</button><button class="btn btn-sm" type="button" id="list-select-all-own">Select all my lists</button></div><div id="list-search-results" class="list-search-results" aria-live="polite"></div>
             </section>
             <section><label class="list-field"><span>2 · Destination service</span><select id="list-destination-provider">${options((data.creatable || []).map(row => row.provider))}</select></label>
               <label class="list-field"><span>Destination lists</span><select id="list-target-mode"><option value="new">Create a matching list for each source</option><option value="existing">Use an existing list (one source)</option></select></label>
@@ -4303,6 +4314,7 @@
               <label class="list-field"><span>Schedule</span><select id="list-sync-interval"><option value="0">Manual</option><option value="43200">Every 12 hours · SIMKL daily</option><option value="86400">Daily</option></select></label>
             </section>
           </div>
+          <div class="feature-requirements" id="list-feature-requirements" role="note"></div>
           <div class="list-selection-head"><strong id="list-selected-count">Selected lists</strong><button class="btn btn-sm" id="list-clear-selection" type="button">Clear</button></div>
           <div id="list-selected" class="list-selected"></div>
           <div class="list-editor-notice">Each selected list gets its own destination with the same name. Mixed lists sent to SIMKL are split into Movies, TV and Anime. Connecting saves the routes; use Sync on a saved route to transfer titles.</div>
@@ -4311,6 +4323,13 @@
         </div>`;
         let rows = [], generation = 0, connecting = false;
         const sourceNode = el('list-source-provider'), targetNode = el('list-destination-provider');
+        const requirements = {
+          simkl:'SIMKL Custom Lists: AUTH V2 access token with media:read and media:write; SIMKL PRO or VIP. Only regular, writable lists can be destinations.',
+          mdblist:'MDBList: API key or OAuth connection. Your lists and public search results can be sources; destination lists must be writable and owned by you.',
+          trakt:'Trakt: connected account and OAuth access token. Personal lists can be targets; public and liked lists can be sources.',
+          anilist:'AniList: username for public anime lists; access token to write to your account. Custom anime list groups cannot be used as writable destination lists.',
+          pmdb:'PublicMetaDB: API key to read and create lists. The destination must be a writable list on your account.'
+        };
         sourceNode.value = providers.includes(listEditorState.provider) ? listEditorState.provider : providers[0] || '';
         const targetKeys = (data.creatable || []).map(row => row.provider);
         targetNode.value = targetKeys.find(key => key !== sourceNode.value) || targetKeys[0] || '';
@@ -4335,10 +4354,11 @@
         }
         function drawSelection() {
           const values = [...selected.values()];
+          el('list-feature-requirements').innerHTML = `<strong>Needed for this connection:</strong> ${esc(requirements[sourceNode.value] || 'Connect the source service.')} ${esc(requirements[targetNode.value] || 'Connect the destination service.')} Each list gets its own destination; mixed lists going to SIMKL are split by media type.`;
           el('list-selected-count').textContent = `${values.length} selected list${values.length === 1 ? '' : 's'}`;
           el('list-selected').innerHTML = values.length ? values.map((row,index) => `<div class="list-selected-row"><span>${serviceMark(row.provider)}<span>${esc(row.display_name)}<small>${esc(providerLabel(row.provider))} → ${esc(providerLabel(targetNode.value))} · Media type: automatic</small></span></span><button class="btn btn-sm" data-remove-selection="${index}" type="button" aria-label="Remove ${escAttr(row.display_name)}" ${connecting ? 'disabled' : ''}>Remove</button></div>`).join('') : '<p class="muted">Select lists above. Your selection stays when you search another service.</p>';
           el('list-selected').querySelectorAll('[data-remove-selection]').forEach(node => node.addEventListener('click', () => {const row = values[Number(node.dataset.removeSelection)];selected.delete(row.provider+'|'+row.id);drawResults();drawSelection();}));
-          const invalid = !values.length || values.length > 20 || !targetNode.value || values.some(row => row.provider === targetNode.value) || (el('list-target-mode').value === 'existing' && (values.length !== 1 || !el('list-existing-target').value)) || (el('list-sync-mode').value === 'two_way' && values.some(row => !row.supportsTwoWay));
+          const invalid = !values.length || !targetNode.value || values.some(row => row.provider === targetNode.value) || (el('list-target-mode').value === 'existing' && (values.length !== 1 || !el('list-existing-target').value)) || (el('list-sync-mode').value === 'two_way' && values.some(row => !row.supportsTwoWay));
           el('list-connect-submit').disabled = connecting || invalid;
           el('list-connect-submit').textContent = connecting ? 'Connecting…' : `Connect ${values.length || 'selected'} list${values.length === 1 ? '' : 's'}`;
         }
@@ -4360,6 +4380,8 @@
         sourceNode.addEventListener('change', () => {el('list-source-search').value='';search();});
         el('list-source-search').addEventListener('keydown', event => {if(event.key==='Enter'){event.preventDefault();search();}});
         el('list-search-button').addEventListener('click', search);
+        el('list-select-visible').addEventListener('click',()=>{if(connecting)return;rows.forEach(row=>selected.set(row.provider+'|'+row.id,row));drawResults();drawSelection();});
+        el('list-select-all-own').addEventListener('click',async()=>{if(connecting||!sourceNode.value)return;const button=el('list-select-all-own');button.disabled=true;button.textContent='Loading all lists…';try{const response=await apiPost('/api/profile/list-sync/search',{provider:sourceNode.value,query:''});if(!response.ok)throw new Error(formatApiError(response.data,'Could not load lists.'));(response.data.results||[]).forEach(row=>selected.set(row.provider+'|'+row.id,row));drawResults();drawSelection();showToast(`${(response.data.results||[]).length} available lists selected.`);}catch(error){el('list-sync-error').textContent=error.message;}finally{button.disabled=false;button.textContent='Select all my lists';}});
         targetNode.addEventListener('change',drawTargets);
         el('list-target-mode').addEventListener('change',drawTargets);
         el('list-target-search').addEventListener('input',drawTargets);
@@ -12413,7 +12435,7 @@
     }
 
     async function runPairs(pairId, dryRun) {
-      const buttons = [el('btn-pairs-run'), el('btn-pairs-dry-run'),
+      const buttons = [el('btn-pairs-run'), el('btn-pairs-dry-run'), el('btn-list-sync-run-all'),
         ...document.querySelectorAll('[data-pair-run], [data-pair-dry-run], [data-list-sync-run]:not(:disabled)')].filter(Boolean);
       buttons.forEach(b => { b.disabled = true; });
       const node = el('pairs-results');
