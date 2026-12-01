@@ -5164,6 +5164,31 @@ def api_profile_list_sync_capabilities():
     return jsonify(_list_sync_capabilities(_config_from_profile(profile), profile_id))
 
 
+@app.route("/api/profile/watchlists/preview", methods=["POST"])
+def api_profile_watchlists_preview():
+    """Read one connected account's native watchlist on explicit user request."""
+    profile_id = _current_profile_id()
+    if not profile_id:
+        return _json_error("Sign in first", 401)
+    provider = str((request.get_json(silent=True) or {}).get("provider") or "").strip().lower()
+    try:
+        profile = _profile_store.get_private_profile_by_id(profile_id)
+    except KeyError:
+        return _json_error("Profile not found", 404)
+    adapter = _build_provider_adapters(_config_from_profile(profile), profile_id=profile_id).get(provider)
+    if adapter is None or CATEGORY_WATCHLIST not in adapter.reads:
+        return _json_error("Connect a service with a readable watchlist first", 400)
+    try:
+        items = adapter.fetch(CATEGORY_WATCHLIST) or []
+    except Exception as exc:
+        logger.warning("Could not preview %s watchlist", provider, exc_info=True)
+        return _json_error(f"Could not read watchlist: {exc}", 502)
+    return jsonify({"provider": provider, "count": len(items), "titles": [
+        str(item.get("title") or "Unknown title")[:160]
+        for item in items[:20] if isinstance(item, dict)
+    ]})
+
+
 @app.route("/api/profile/list-sync/search", methods=["POST"])
 def api_profile_list_sync_search():
     profile_id = _current_profile_id()
