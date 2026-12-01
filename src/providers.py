@@ -1909,8 +1909,18 @@ class PmdbAdapter(ProviderAdapter):
         return out
 
     def create_target_list(self, name: str, visibility: str = VISIBILITY_PRIVATE) -> dict:
+        title = str(name).strip()
+        # Reconnect an earlier SyncMeta destination instead of trying to create
+        # another list with the same name after a failed route save.
+        for entry in self._client.get_lists() or []:
+            if (str(entry.get("name") or "").strip() == title
+                and str(entry.get("description") or "").strip() == "List Sync destination"
+                and str(entry.get("type") or "").lower() == "custom"
+                and bool(entry.get("is_public")) == (visibility == VISIBILITY_PUBLIC)
+                and entry.get("id")):
+                return {"key": f"list:{entry['id']}", "label": title}
         created = self._client.create_list(
-            str(name).strip(), "List Sync destination",
+            title, "List Sync destination",
             is_public=visibility == VISIBILITY_PUBLIC, list_type="custom",
         )
         list_id = created.get("id") if isinstance(created, dict) else None
