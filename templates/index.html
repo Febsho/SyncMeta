@@ -1192,6 +1192,11 @@
     .feature-requirements{margin:10px 0 16px;padding:12px 14px;border:1px solid var(--z800);border-radius:10px;background:var(--z950);color:var(--z400);font-size:12px;line-height:1.55}
     .feature-requirements strong{color:var(--z100)}
     .list-bulk-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .watchlist-service{min-width:0;border:1px solid var(--z800);border-radius:12px;padding:12px;background:var(--z950)}
+    .watchlist-service .sync-choice{margin-bottom:8px}.watchlist-service-tools{display:flex;gap:8px;align-items:center;margin:8px 0}
+    .watchlist-service-tools input{min-width:0;flex:1}.watchlist-poster-strip{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-inline:contain;padding:8px 0 12px;scroll-snap-type:x proximity}
+    .watchlist-poster-card{flex:0 0 94px;min-width:0;scroll-snap-align:start}.watchlist-poster-card img,.watchlist-poster-fallback{display:block;width:94px;height:141px;object-fit:cover;border-radius:8px;background:var(--z800)}
+    .watchlist-poster-fallback{padding:10px;display:grid;place-items:center;text-align:center;color:var(--z400);font-size:11px;overflow-wrap:anywhere}.watchlist-poster-card small{display:block;margin-top:5px;color:var(--z300);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
     #list-sync-error{margin:14px 0;color:var(--z300);overflow-wrap:anywhere}
     @media(max-width:600px){.list-selected-row{align-items:flex-start}.list-selected-row .btn{padding:6px}.list-flow-grid{grid-template-columns:1fr}}
 
@@ -11304,6 +11309,31 @@
     let mainWatchlistSource = '';
     let mainWatchlistTargets = new Set();
     const mainWatchlistPreviews = new Map();
+    const mainWatchlistPreviewRequests = new Map();
+    function watchlistServiceCard(provider) {
+      const state = mainWatchlistPreviews.get(provider.key);
+      const posters = state?.items?.map(item => `<div class="watchlist-poster-card">${item.poster_url ? `<img src="${escAttr(item.poster_url)}" alt="" loading="lazy">` : `<div class="watchlist-poster-fallback">${esc(item.title)}</div>`}<small>${esc(item.title)}${item.year ? ` · ${esc(String(item.year))}` : ''}</small></div>`).join('') || '';
+      return `<div class="watchlist-service"><label class="sync-choice service-choice"><input type="radio" name="main-watchlist-source" value="${escAttr(provider.key)}" ${provider.key === mainWatchlistSource ? 'checked' : ''}>${serviceMark(provider.key)}<span><strong>${esc(provider.label)}</strong><small>${state ? `${state.count} titles · ${state.matched} match${state.matched === 1 ? '' : 'es'}` : 'Watchlist / Plan to Watch'}</small></span></label>
+        <div class="watchlist-service-tools"><input type="search" data-watchlist-filter="${escAttr(provider.key)}" placeholder="Filter titles…" value="${escAttr(state?.query || '')}" aria-label="Filter ${escAttr(provider.label)} watchlist"><button class="btn btn-sm" type="button" data-watchlist-preview="${escAttr(provider.key)}">${state ? 'Refresh' : 'Show posters'}</button></div>
+        ${state ? `<div class="watchlist-poster-strip" aria-label="${escAttr(provider.label)} watchlist titles">${posters || '<span class="catalog-note">No matching titles.</span>'}</div>${state.has_more ? `<button class="btn btn-sm" type="button" data-watchlist-more="${escAttr(provider.key)}">Show more · ${state.items.length} of ${state.matched}</button>` : ''}${!state.posters_available ? '<div class="catalog-note">Add a TMDB key in Connections for posters; titles remain visible.</div>' : ''}` : ''}</div>`;
+    }
+    async function loadMainWatchlistPreview(provider, {more=false,refresh=false}={}) {
+      const state = mainWatchlistPreviews.get(provider);
+      const query = document.querySelector(`[data-watchlist-filter="${provider}"]`)?.value.trim() || '';
+      const requestId = (mainWatchlistPreviewRequests.get(provider) || 0) + 1;
+      mainWatchlistPreviewRequests.set(provider,requestId);
+      const offset = more && state?.query === query ? state.items.length : 0;
+      const button = document.querySelector(`[data-watchlist-${more ? 'more' : 'preview'}="${provider}"]`);
+      if (button) {button.disabled=true;button.textContent='Loading…';}
+      try {
+        const result = await apiPost('/api/profile/watchlists/preview',{provider,query,offset,refresh});
+        if (mainWatchlistPreviewRequests.get(provider) !== requestId) return;
+        if (!result.ok) throw new Error(formatApiError(result.data,'Could not load watchlist.'));
+        mainWatchlistPreviews.set(provider,{...result.data,query,items:more && state?.query === query ? [...state.items,...result.data.items] : result.data.items});
+        renderMainWatchlistBuilder();
+        if (query && !more) {const field=document.querySelector(`[data-watchlist-filter="${provider}"]`);field?.focus();field?.setSelectionRange(query.length,query.length);}
+      } catch(error) {if(button){button.disabled=false;button.textContent='Retry';}showToast(error.message,true,false);}
+    }
     function renderMainWatchlistBuilder() {
       const node = el('main-watchlist-builder');
       if (!node) return;
@@ -11313,12 +11343,14 @@
       const targets = providers.filter(p => p.key !== mainWatchlistSource && quickSyncSupportedCategories(mainWatchlistSource,p.key).some(c => c.key === 'watchlist'));
       mainWatchlistTargets = new Set([...mainWatchlistTargets].filter(key => targets.some(p => p.key === key)));
       node.innerHTML = `<div class="sync-builder-head"><div><div class="sync-builder-title">Your connected watchlists</div><div class="sync-builder-copy">The selected Main Watchlist supplies Plan to Watch titles. Choose where to copy them.</div></div><span class="pair-badge">One-way · Add only</span></div>
-        <div class="sync-builder-grid"><div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">1</span>Main Watchlist</div><div class="sync-source-grid">${providers.map(p => `<div><label class="sync-choice service-choice"><input type="radio" name="main-watchlist-source" value="${escAttr(p.key)}" ${p.key === mainWatchlistSource ? 'checked' : ''}>${serviceMark(p.key)}<span><strong>${esc(p.label)}</strong><small>${mainWatchlistPreviews.has(p.key) ? `${mainWatchlistPreviews.get(p.key).count} titles` : 'Watchlist / Plan to Watch'}</small></span></label><button class="text-button" type="button" data-watchlist-preview="${escAttr(p.key)}">${mainWatchlistPreviews.has(p.key) ? 'Refresh titles' : 'Show titles'}</button>${mainWatchlistPreviews.has(p.key) ? `<div class="catalog-note">${mainWatchlistPreviews.get(p.key).titles.length ? mainWatchlistPreviews.get(p.key).titles.map(title=>esc(title)).join(' · ') : 'This watchlist is empty.'}${mainWatchlistPreviews.get(p.key).count > 20 ? ' · …' : ''}</div>` : ''}</div>`).join('')}</div></div>
+        <div class="sync-builder-grid"><div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">1</span>Main Watchlist</div><div class="sync-source-grid">${providers.map(watchlistServiceCard).join('')}</div></div>
         <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">2</span>Copy to</div><div class="sync-source-grid">${targets.length ? targets.map(p => `<label class="sync-choice service-choice"><input type="checkbox" data-main-watchlist-target value="${escAttr(p.key)}" ${mainWatchlistTargets.has(p.key) ? 'checked' : ''}>${serviceMark(p.key)}<span><strong>${esc(p.label)}</strong><small>Writable Watchlist</small></span></label>`).join('') : '<div class="builder-empty">Connect another service that accepts Watchlist titles.</div>'}</div></div></div>
         <div class="feature-requirements"><strong>How it works:</strong> Saving creates one route from the Main Watchlist to each checked service. Existing titles on destinations stay intact; removals can be configured later in the advanced route. SIMKL uses Plan to Watch; PublicMetaDB receives only planned titles.</div>
         <div class="sync-builder-foot"><span class="sync-builder-summary">${mainWatchlistTargets.size} destination${mainWatchlistTargets.size === 1 ? '' : 's'} selected</span><button class="btn btn-primary" type="button" id="btn-main-watchlist-save" ${mainWatchlistTargets.size ? '' : 'disabled'}>Save watchlist routes</button></div>`;
       node.querySelectorAll('input[name="main-watchlist-source"]').forEach(input => input.addEventListener('change',()=>{mainWatchlistSource=input.value;renderMainWatchlistBuilder();}));
-      node.querySelectorAll('[data-watchlist-preview]').forEach(button => button.addEventListener('click',async()=>{button.disabled=true;button.textContent='Loading…';try{const result=await apiPost('/api/profile/watchlists/preview',{provider:button.dataset.watchlistPreview});if(!result.ok)throw new Error(formatApiError(result.data,'Could not load watchlist.'));mainWatchlistPreviews.set(button.dataset.watchlistPreview,result.data);renderMainWatchlistBuilder();}catch(error){button.disabled=false;button.textContent='Retry titles';showToast(error.message,true,false);}}));
+      node.querySelectorAll('[data-watchlist-preview]').forEach(button => button.addEventListener('click',()=>loadMainWatchlistPreview(button.dataset.watchlistPreview,{refresh:true})));
+      node.querySelectorAll('[data-watchlist-more]').forEach(button => button.addEventListener('click',()=>loadMainWatchlistPreview(button.dataset.watchlistMore,{more:true})));
+      node.querySelectorAll('[data-watchlist-filter]').forEach(input => {let timer;input.addEventListener('input',()=>{clearTimeout(timer);const provider=input.dataset.watchlistFilter;timer=setTimeout(()=>loadMainWatchlistPreview(provider),350);});});
       node.querySelectorAll('[data-main-watchlist-target]').forEach(input => input.addEventListener('change',()=>{if(input.checked)mainWatchlistTargets.add(input.value);else mainWatchlistTargets.delete(input.value);renderMainWatchlistBuilder();}));
       el('btn-main-watchlist-save')?.addEventListener('click',saveMainWatchlistRoutes);
     }

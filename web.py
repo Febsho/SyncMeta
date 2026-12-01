@@ -5164,13 +5164,24 @@ def api_profile_list_sync_capabilities():
     return jsonify(_list_sync_capabilities(_config_from_profile(profile), profile_id))
 
 
+_watchlist_preview_cache: dict[tuple[str, str], tuple[float, list[dict]]] = {}
+_watchlist_preview_lock = threading.Lock()
+
+
 @app.route("/api/profile/watchlists/preview", methods=["POST"])
 def api_profile_watchlists_preview():
-    """Read one connected account's native watchlist on explicit user request."""
+    """Page through one native watchlist after an explicit user request."""
     profile_id = _current_profile_id()
     if not profile_id:
         return _json_error("Sign in first", 401)
-    provider = str((request.get_json(silent=True) or {}).get("provider") or "").strip().lower()
+    body = request.get_json(silent=True) or {}
+    provider = str(body.get("provider") or "").strip().lower()
+    query = str(body.get("query") or "").strip().casefold()[:100]
+    try:
+        offset = max(0, int(body.get("offset") or 0))
+    except (TypeError, ValueError):
+        return _json_error("Invalid watchlist offset", 400)
+    limit = 40
     try:
         profile = _profile_store.get_private_profile_by_id(profile_id)
     except KeyError:
@@ -5178,15 +5189,32 @@ def api_profile_watchlists_preview():
     adapter = _build_provider_adapters(_config_from_profile(profile), profile_id=profile_id).get(provider)
     if adapter is None or CATEGORY_WATCHLIST not in adapter.reads:
         return _json_error("Connect a service with a readable watchlist first", 400)
-    try:
-        items = adapter.fetch(CATEGORY_WATCHLIST) or []
-    except Exception as exc:
-        logger.warning("Could not preview %s watchlist", provider, exc_info=True)
-        return _json_error(f"Could not read watchlist: {exc}", 502)
-    return jsonify({"provider": provider, "count": len(items), "titles": [
-        str(item.get("title") or "Unknown title")[:160]
-        for item in items[:20] if isinstance(item, dict)
-    ]})
+    cache_key = (profile_id, provider)
+    with _watchlist_preview_lock:
+        cached = _watchlist_preview_cache.get(cache_key)
+        items = cached[1] if cached and cached[0] > time.monotonic() and not body.get("refresh") else None
+    if items is None:
+        try:
+            items = [item for item in (adapter.fetch(CATEGORY_WATCHLIST) or []) if isinstance(item, dict)]
+        except Exception as exc:
+            logger.warning("Could not preview %s watchlist", provider, exc_info=True)
+            return _json_error(f"Could not read watchlist: {exc}", 502)
+        with _watchlist_preview_lock:
+            if len(_watchlist_preview_cache) > 100:
+                _watchlist_preview_cache.clear()
+            _watchlist_preview_cache[cache_key] = (time.monotonic() + 300, items)
+    filtered = [item for item in items if query in str(item.get("title") or "").casefold()]
+    page = [dict(item) for item in filtered[offset:offset + limit]]
+    credentials = normalize_credentials(profile.get("credentials"))
+    tmdb_key = credentials["tmdb"]["api_key"]
+    if tmdb_key:
+        page, _error = _enrich_library_items(page, tmdb_key)
+    return jsonify({"provider": provider, "count": len(items), "matched": len(filtered),
+                    "offset": offset, "has_more": offset + limit < len(filtered), "items": [
+        {"title": str(item.get("title") or "Unknown title")[:160],
+         "year": item.get("year"), "poster_url": str(item.get("poster_url") or "")[:500]}
+        for item in page
+    ], "posters_available": bool(tmdb_key)})
 
 
 @app.route("/api/profile/list-sync/search", methods=["POST"])

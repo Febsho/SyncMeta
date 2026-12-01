@@ -55,6 +55,27 @@ class WebTests(unittest.TestCase):
         web.ADMIN_PASSWORD = self.original_admin_password
         self.tmpdir.cleanup()
 
+    def test_watchlist_preview_filters_and_pages_without_refetching(self) -> None:
+        profile = self._make_bare_profile()
+        self._login(profile)
+        adapter = mock.Mock()
+        adapter.reads = (web.CATEGORY_WATCHLIST,)
+        adapter.fetch.return_value = [
+            {"title": f"Movie {index}", "media_type": "movie"}
+            for index in range(55)
+        ]
+        web._watchlist_preview_cache.clear()
+        with patch.object(web, "_build_provider_adapters", return_value={"trakt": adapter}):
+            first = self.client.post("/api/profile/watchlists/preview", json={"provider": "trakt"})
+            second = self.client.post("/api/profile/watchlists/preview", json={"provider": "trakt", "offset": 40})
+            filtered = self.client.post("/api/profile/watchlists/preview", json={"provider": "trakt", "query": "Movie 5"})
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(len(first.json["items"]), 40)
+        self.assertTrue(first.json["has_more"])
+        self.assertEqual(len(second.json["items"]), 15)
+        self.assertEqual(filtered.json["matched"], 6)
+        adapter.fetch.assert_called_once_with(web.CATEGORY_WATCHLIST)
+
     def test_rewatch_preferences_persist_and_configure_destination_adapters(self) -> None:
         credentials = _blank_credentials()
         credentials['pmdb']['api_key'] = 'test-pmdb'
