@@ -3687,23 +3687,18 @@
         const main = document.createElement('div');
         main.className = 'provider-card-main';
         main.innerHTML = `<div class="provider-card-header"><div class="provider-card-identity"><span class="provider-mark"><img class="service-logo" src="/static/services/${provider}.${['pmdb', 'trakt', 'simkl'].includes(provider) ? 'svg' : 'png'}" width="36" height="36" alt=""></span><div><div class="conn-card-title"><span class="dot" id="dot-${provider}"></span>${esc(CONNECTION_LABELS[provider])}</div><p class="conn-card-desc">${esc(meta.description)}</p></div></div><span class="provider-status" id="provider-status-${provider}" data-status="checking">Loading…</span></div><div class="provider-summary"><div class="provider-capabilities" id="provider-capabilities-${provider}"><span class="connection-skeleton" style="width:180px"></span></div><div class="provider-checked" id="provider-checked-${provider}"></div></div>`;
+        if (provider === 'tmdb') {
+          const field = advancedBody.querySelector('.conn-card-pmdb-field');
+          if (field) main.appendChild(field);
+        }
 
         const footer = health || document.createElement('div');
         footer.id = `connection-health-${provider}`;
         footer.className = 'provider-card-footer connection-health';
         footer.innerHTML = '<div class="provider-health-message"><strong>Loading connection</strong><span>Checking saved configuration…</span></div>';
-        card.append(main, advanced, footer);
-        if (provider === 'tmdb') continue;
+        if (provider === 'tmdb') card.append(main, footer);
+        else card.append(main, advanced, footer);
         grid.appendChild(card);
-      }
-
-      const tmdb = el('connection-card-tmdb');
-      if (tmdb) {
-        const utility = document.createElement('details');
-        utility.className = 'connection-utility';
-        utility.innerHTML = '<summary>Library metadata connection (optional)</summary>';
-        utility.appendChild(tmdb);
-        grid.insertAdjacentElement('afterend', utility);
       }
       oldGrids.forEach(node => { if (node !== grid && !node.children.length) node.remove(); });
     }
