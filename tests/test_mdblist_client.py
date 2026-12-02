@@ -8,6 +8,25 @@ from src.mdblist_client import MdbListClient
 
 
 class MdbListClientTests(unittest.TestCase):
+    def test_exact_anime_mapping_survives_list_normalization(self) -> None:
+        row = {"title": "Anime", "mediatype": "show", "ids": {"tmdb": 42, "imdb": "tt42"}}
+        mapped = {"themoviedb_id": "tv/42", "anilist_id": 123, "mal_id": 456}
+        with patch("src.fribb_client.lookup_by_imdb", return_value=mapped), patch(
+            "src.fribb_client.extract_tmdb", return_value=(42, "tv")
+        ):
+            result = MdbListClient._normalize_item(row)
+        self.assertEqual(result["anilist_id"], 123)
+        self.assertEqual(result["mal_id"], 456)
+
+    def test_conflicting_anime_mapping_does_not_change_list_item(self) -> None:
+        row = {"title": "Other", "mediatype": "show", "ids": {"tmdb": 42, "imdb": "tt42"}}
+        mapped = {"themoviedb_id": "tv/99", "anilist_id": 123}
+        with patch("src.fribb_client.lookup_by_imdb", return_value=mapped), patch(
+            "src.fribb_client.extract_tmdb", return_value=(99, "tv")
+        ):
+            result = MdbListClient._normalize_item(row)
+        self.assertIsNone(result["anilist_id"])
+
     def test_resume_read_and_pause_write(self) -> None:
         client = MdbListClient(MdbListConfig(api_key="key"))
         response = Mock()

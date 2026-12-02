@@ -64,6 +64,30 @@ class AdapterClient:
 
 
 class SimklCustomListTests(unittest.TestCase):
+    def test_anilist_only_anime_is_written_to_simkl_anime_list(self):
+        client = SimklClient(SimklConfig(client_id="client", access_token="token", auth_version="v2"))
+        client._post = Mock(return_value={"added": 1, "updated": 0, "existing": 0, "not_found": [], "wrong_type": []})
+
+        result = client.change_custom_list_items("123", [{
+            "title": "Anime", "media_type": "tv", "anilist_id": "20958",
+            "ids": {"anilist": "20958"},
+        }], "add")
+
+        self.assertEqual(result["added"], 1)
+        self.assertEqual(client._post.call_args.args[1]["anime"], [{"ids": {"anilist": 20958}}])
+        self.assertEqual(client._post.call_args.args[1]["shows"], [])
+
+    def test_anime_custom_list_prefers_exact_native_id_over_parent_tmdb(self):
+        client = SimklClient(SimklConfig(client_id="client", access_token="token", auth_version="v2"))
+        client._post = Mock(return_value={"added": 1, "not_found": [], "wrong_type": []})
+
+        client.change_custom_list_items("123", [{
+            "title": "Anime season 2", "media_type": "tv", "tmdb_id": "1429",
+            "anilist_id": "20958", "ids": {"tmdb": "1429", "anilist": "20958"},
+        }], "add")
+
+        self.assertEqual(client._post.call_args.args[1]["anime"], [{"ids": {"anilist": 20958}}])
+
     def test_v2_completion_persists_movie_status_selection(self):
         with TemporaryDirectory() as directory:
             store = ProfileStore(Path(directory) / "profiles.json")

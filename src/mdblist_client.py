@@ -524,6 +524,26 @@ class MdbListClient:
         tmdb_id = ids.get("tmdb")
         tvdb_id = item.get("tvdb_id") or ids.get("tvdb")
 
+        # MDBList labels anime as ordinary movies/shows. Only promote an item
+        # when the local anime mapping identifies one exact title; a shared
+        # TMDB franchise id must never select an arbitrary season or cour.
+        anime_ids = {}
+        try:
+            from . import fribb_client
+            mapped = fribb_client.lookup_by_imdb(str(imdb_id)) if imdb_id else None
+            if mapped is None and tmdb_id:
+                mapped = fribb_client.lookup_by_tmdb(int(tmdb_id))
+            if mapped:
+                mapped_tmdb, mapped_type = fribb_client.extract_tmdb(
+                    mapped.get("themoviedb_id") or mapped.get("themoviedb")
+                )
+                if (not tmdb_id or mapped_tmdb == int(tmdb_id)) and (not mapped_type or mapped_type == media_type):
+                    for field, key in (("anilist_id", "anilist"), ("mal_id", "mal"), ("anidb_id", "anidb")):
+                        if mapped.get(field):
+                            anime_ids[key] = mapped[field]
+        except (TypeError, ValueError):
+            pass
+
         return {
             "title": item.get("title") or "Unknown",
             "year": item.get("release_year"),
@@ -531,9 +551,9 @@ class MdbListClient:
             "simkl_type": mediatype,
             "imdb_id": str(imdb_id) if imdb_id else None,
             "tmdb_id": str(tmdb_id) if tmdb_id else None,
-            "mal_id": None,
-            "anilist_id": None,
-            "anidb_id": None,
+            "mal_id": anime_ids.get("mal"),
+            "anilist_id": anime_ids.get("anilist"),
+            "anidb_id": anime_ids.get("anidb"),
             "tvdb_id": str(tvdb_id) if tvdb_id else None,
             "ids": ids,
             "status": None,

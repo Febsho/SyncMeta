@@ -18,6 +18,7 @@ from . import fribb_client as _fribb
 from . import anime_mapping_store as _anime_maps
 from .http_timeouts import _env_timeout
 from .rate_limit import RateLimiter, retry_on_rate_limit
+from .media_kind import is_anime
 
 logger = logging.getLogger(__name__)
 # (connect, read). 6s was too tight for SIMKL's larger all-items responses; see
@@ -319,9 +320,15 @@ class SimklClient:
         mal_id = _first(item.get("mal_id"), source_ids.get("mal"))
         if mal_id:
             ids["mal"] = mal_id
+        anilist_id = _first(item.get("anilist_id"), source_ids.get("anilist"))
+        if anilist_id.isdigit():
+            ids["anilist"] = int(anilist_id)
         anidb_id = _first(item.get("anidb_id"), source_ids.get("anidb"))
         if anidb_id:
             ids["anidb"] = anidb_id
+        kitsu_id = _first(item.get("kitsu_id"), source_ids.get("kitsu"))
+        if kitsu_id.isdigit():
+            ids["kitsu"] = int(kitsu_id)
         return ids
 
     @classmethod
@@ -584,11 +591,15 @@ class SimklClient:
                 payload = {"movies": [], "shows": [], "anime": []}
                 for item in items[start:start + 100]:
                     ids = self._write_ids(item)
+                    anime = is_anime(item)
+                    if anime and any(ids.get(key) for key in ("simkl", "anilist", "mal", "anidb", "kitsu")):
+                        # TMDB/TVDB may point at a whole franchise while native
+                        # anime IDs identify the exact cour or film on SIMKL.
+                        ids = {key: value for key, value in ids.items()
+                               if key in {"simkl", "anilist", "mal", "anidb", "kitsu"}}
                     if not ids:
                         totals["not_found"] += 1
                         continue
-                    anime = (item.get("is_anime") or item.get("kind") in {"anime", "anime_movie"}
-                             or item.get("simkl_type") == "anime")
                     key = "anime" if anime else "movies" if item.get("media_type") == "movie" else "shows"
                     payload[key].append({"ids": ids})
                 if not any(payload.values()):
