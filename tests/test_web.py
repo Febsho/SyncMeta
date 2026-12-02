@@ -263,8 +263,8 @@ class WebTests(unittest.TestCase):
         self.assertNotIn('id="opt-resume-interval-seconds"', html)
         self.assertIn("History is a normal route category.", html)
         self.assertIn("Named lists have their own source, destination and schedule in Lists.", html)
-        self.assertIn('id="btn-sync-graph-toggle"', html)
-        self.assertIn("SYNC_GRAPH_VISIBLE_KEY", html)
+        self.assertNotIn('id="btn-sync-graph-toggle"', html)
+        self.assertIn('id="overview-sync-grid"', html)
         self.assertIn('id="activity-cards"', html)
         self.assertIn("Sync Watch History", html)
         self.assertIn("Clear PMDB History", html)
@@ -3414,7 +3414,9 @@ class WebTests(unittest.TestCase):
 
         # New surfaces, all of them driven from existing endpoints.
         self.assertIn('id="health-pill"', html)
-        self.assertIn('id="sync-graph-body"', html)
+        self.assertIn('id="overview-watchlists-body"', html)
+        self.assertIn('id="overview-account-body"', html)
+        self.assertIn('id="overview-lists-body"', html)
         self.assertIn('id="recent-activity-body"', html)
         self.assertIn('id="attention-body"', html)
         self.assertIn('id="activity-feed-body"', html)
@@ -4151,8 +4153,9 @@ class WebTests(unittest.TestCase):
             self.assertNotIn(retired_id, html)
         self.assertIn('id="pipelines-panel"', html)
         self.assertIn('id="pipelines-panel" style="display:none!important"', html)
-        self.assertLess(html.index('id="pairs-dash-panel"'), html.index('id="pipelines-panel"'),
-                        "the dashboard must lead with pairs too")
+        self.assertNotIn('id="pairs-dash-panel"', html)
+        self.assertLess(html.index('id="overview-sync-grid"'), html.index('id="pipelines-panel"'),
+                        "the dashboard must lead with grouped sync routes")
 
     def test_schedule_settings_are_route_based_instead_of_pmdb_based(self) -> None:
         html = self.client.get("/").get_data(as_text=True)

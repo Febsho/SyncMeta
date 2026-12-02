@@ -528,6 +528,17 @@
        token — without this it sets a floor on the card's width and pushes the
        whole panel past a narrow viewport. */
     .pair-row-problem{font-size:12px;color:var(--orange);line-height:1.45;display:block;overflow-wrap:anywhere;min-width:0}
+    .overview-sync-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:26px 0 14px}
+    .overview-sync-head h2{font-size:21px;letter-spacing:-.03em;margin:4px 0}.overview-sync-head p{color:var(--z400);font-size:13px;margin:0}
+    .overview-sync-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;margin-bottom:20px}
+    .overview-sync-panel{min-width:0}.overview-sync-panel .panel-header{gap:10px}.overview-sync-panel .panel-header small{color:var(--z500);font-size:11px;margin-left:5px}
+    .overview-sync-intro{padding:0 18px 14px;color:var(--z400);font-size:12px;line-height:1.45;border-bottom:1px solid var(--line)}
+    .overview-sync-list{padding:7px 12px;max-height:430px;overflow:auto;min-height:74px}.overview-sync-empty{padding:18px 8px;color:var(--z500);font-size:12px;line-height:1.5}
+    .overview-route{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 6px;border-bottom:1px solid var(--line)}.overview-route:last-child{border-bottom:0}
+    .overview-route-main{min-width:0}.overview-route-name{font-size:13px;font-weight:600;color:var(--z100);overflow-wrap:anywhere}.overview-route-path{font-size:11px;color:var(--z400);margin-top:5px;overflow-wrap:anywhere}.overview-route-meta{font-size:11px;color:var(--z500);margin-top:5px;display:flex;gap:7px;flex-wrap:wrap}
+    .overview-route-state{color:var(--z300)}.overview-route-state.issue{color:var(--orange)}.overview-route-state.off{color:var(--z600)}.overview-route button{white-space:nowrap}
+    .overview-sync-actions{display:flex;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+    @media(max-width:1050px){.overview-sync-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.overview-sync-grid{grid-template-columns:minmax(0,1fr)}.overview-sync-head{align-items:flex-start;flex-direction:column}}
     /* Live sync activity */
     .live-activity-status{padding:10px 18px;border-bottom:1px solid var(--z900);font-size:13px;color:var(--z300);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     .live-activity-status .live-step{color:var(--z100);font-weight:600}
@@ -1411,8 +1422,8 @@
               </div>
             </div>
             <div class="health-hero-actions">
-              <button class="btn btn-primary btn-lg" id="btn-sync" onclick="triggerSync(false)"><span id="sync-label">Sync now</span></button>
-              <button class="btn" id="btn-dry" onclick="triggerSync(true)">Preview changes</button>
+              <button class="btn btn-primary btn-lg" id="btn-sync" onclick="runPairsFromDashboard('', false)"><span id="sync-label">Sync all</span></button>
+              <button class="btn" id="btn-dry" onclick="runPairsFromDashboard('', true)">Preview all</button>
               <button class="btn btn-danger hidden" id="btn-stop" onclick="stopSync()">Stop sync</button>
               <span class="next-sync-badge off" id="next-sync-badge" title="Time until the next background sync"><span class="next-sync-dot"></span><span id="next-sync-text">Next sync &mdash;</span></span>
             </div>
@@ -1425,22 +1436,11 @@
         <!-- Stat cards -->
         <div class="cards" id="cards"></div>
 
-        <!-- Which services feed which destination, drawn from the saved pairs. -->
-        <div class="panel" id="sync-graph-panel">
-          <div class="panel-header">
-            <span>Sync graph</span>
-            <span class="actions-bar">
-              <span class="history-time" id="sync-graph-meta"></span>
-              <button class="btn btn-sm" id="btn-sync-graph-toggle" type="button"
-                      aria-expanded="true" aria-controls="sync-graph-body"
-                      onclick="toggleSyncGraph()">Hide</button>
-            </span>
-          </div>
-          <div class="panel-body" id="sync-graph-body"><div class="empty">Sign in to see your connected services.</div></div>
-        </div>
-        <div class="panel hidden" id="provider-detail-panel">
-          <div class="panel-header"><span id="provider-detail-title">Service</span><button class="btn btn-sm" type="button" id="btn-provider-detail-close">Close</button></div>
-          <div id="provider-detail-body"></div>
+        <div class="overview-sync-head"><div><div class="overline">Your connections</div><h2>Sync overview</h2><p>See what is connected and start the sync you need.</p></div><button class="btn btn-sm" type="button" onclick="switchView('connections')">Manage connections</button></div>
+        <div class="overview-sync-grid" id="overview-sync-grid">
+          <section class="panel overview-sync-panel" aria-labelledby="overview-watchlists-title"><div class="panel-header"><span id="overview-watchlists-title">Watchlists <small id="overview-watchlists-count"></small></span><button class="btn btn-sm" type="button" onclick="switchView('watchlists')">Manage</button></div><div class="overview-sync-intro">Your main watchlist and its destinations.</div><div class="overview-sync-list" id="overview-watchlists-body"></div><div class="overview-sync-actions"><button class="btn btn-sm btn-primary" type="button" data-overview-scope="watchlists">Sync watchlists</button></div></section>
+          <section class="panel overview-sync-panel" aria-labelledby="overview-account-title"><div class="panel-header"><span id="overview-account-title">Account sync <small id="overview-account-count"></small></span><button class="btn btn-sm" type="button" onclick="switchView('sync')">Manage</button></div><div class="overview-sync-intro">Watching, watched, dropped and history routes.</div><div class="overview-sync-list" id="overview-account-body"></div><div class="overview-sync-actions"><button class="btn btn-sm btn-primary" type="button" data-overview-scope="account">Sync account data</button></div></section>
+          <section class="panel overview-sync-panel" aria-labelledby="overview-lists-title"><div class="panel-header"><span id="overview-lists-title">Custom lists <small id="overview-lists-count"></small></span><button class="btn btn-sm" type="button" onclick="switchView('lists')">Manage</button></div><div class="overview-sync-intro">Each connected source list and its destination.</div><div class="overview-sync-list" id="overview-lists-body"></div><div class="overview-sync-actions"><button class="btn btn-sm btn-primary" type="button" data-overview-scope="lists">Sync lists</button></div></section>
         </div>
 
         <!-- Live sync activity (only while a sync is running) -->
@@ -1451,19 +1451,6 @@
           </div>
           <div class="live-activity-status" id="live-activity-status"></div>
           <div class="live-activity-console" id="live-activity-body"><div class="empty">Waiting for sync activity…</div></div>
-        </div>
-
-        <!-- Cross-service pairs (any service to any other), hidden until one exists -->
-        <div class="panel hidden" id="pairs-dash-panel">
-          <div class="panel-header">
-            <span>Sync Setup</span>
-            <div class="actions-bar" style="margin-top:0">
-              <span class="history-time" id="pairs-dash-meta"></span>
-              <button class="btn btn-sm" type="button" id="btn-dash-pairs-dry" onclick="runPairsFromDashboard('', true)">Dry Run All</button>
-              <button class="btn btn-sm" type="button" id="btn-dash-pairs-run" onclick="runPairsFromDashboard('', false)">Run All</button>
-            </div>
-          </div>
-          <div id="pairs-dash-body"></div>
         </div>
 
         <div class="panel" id="recent-activity-panel">
@@ -4810,6 +4797,55 @@
       return PROVIDER_DASH_LABELS[key] || key;
     }
 
+    function renderOverviewSync(profile) {
+      const root = el('overview-sync-grid');
+      if (!root) return;
+      const options = (profile && profile.options) || {};
+      const pairs = profilePairs(profile);
+      const listIds = new Set((options.list_sync_routes || []).map(route => String(route.pair_id || route.id || '')));
+      const groups = { watchlists: [], account: [], lists: [] };
+      pairs.forEach(pair => {
+        const isList = listIds.has(String(pair.pair_id || '')) || !!pair.target_list
+          || (pair.source_lists || []).some(key => /^(list|custom|public):/.test(String(key)));
+        const group = isList ? 'lists' : String(pair.name || '').startsWith('Main Watchlist ·')
+          && (pair.categories || []).includes('watchlist') ? 'watchlists' : 'account';
+        groups[group].push(pair);
+      });
+      const results = (profile && profile.last_pair_results) || {};
+      for (const [scope, routes] of Object.entries(groups)) {
+        const body = el(`overview-${scope}-body`);
+        const count = el(`overview-${scope}-count`);
+        const button = root.querySelector(`[data-overview-scope="${scope}"]`);
+        if (count) count.textContent = `${routes.filter(route => route.enabled !== false).length} active`;
+        if (button) button.disabled = !routes.some(route => route.enabled !== false) || !!activeDashboardPairRun;
+        if (!body) continue;
+        if (!routes.length) {
+          const label = scope === 'lists' ? 'custom lists' : scope === 'watchlists' ? 'watchlists' : 'account syncs';
+          body.innerHTML = `<div class="overview-sync-empty">No ${label} connected yet. Use Manage to add one.</div>`;
+          continue;
+        }
+        body.innerHTML = routes.map(pair => {
+          const result = results[pair.pair_id] || {};
+          const summary = pairRunSummary(pair, result.timestamp ? result : null);
+          const disabled = pair.enabled === false || !!pair.destination_needs_selection;
+          const issue = summary.errorCount || pair.problem || pair.destination_needs_selection;
+          const state = disabled ? 'Paused' : issue ? 'Needs attention' : result.timestamp ? `Last run ${timeAgo(result.timestamp)}` : 'Not run yet';
+          const name = pair.name || `${pairDashLabel(pair.source)} → ${pairDashLabel(pair.target)}`;
+          const categories = (pair.categories || []).map(key => PAIR_CATEGORY_LABELS[key] || key).join(' · ');
+          return `<div class="overview-route"><div class="overview-route-main"><div class="overview-route-name">${esc(name)}</div><div class="overview-route-path">${esc(pairDashLabel(pair.source))} ${pair.mode === 'two_way' ? '↔' : '→'} ${esc(pairDashLabel(pair.target))}</div><div class="overview-route-meta"><span class="overview-route-state ${issue ? 'issue' : disabled ? 'off' : ''}">${esc(state)}</span>${categories ? `<span>· ${esc(categories)}</span>` : ''}</div></div><button class="btn btn-sm" type="button" data-overview-pair="${escAttr(pair.pair_id || '')}" ${disabled || !!activeDashboardPairRun ? 'disabled' : ''}>Sync</button></div>`;
+        }).join('');
+      }
+      if (!root.dataset.bound) {
+        root.dataset.bound = '1';
+        root.addEventListener('click', event => {
+          const button = event.target.closest('button');
+          if (!button || button.disabled) return;
+          if (button.dataset.overviewPair) runPairsFromDashboard(button.dataset.overviewPair, false);
+          else if (button.dataset.overviewScope) runPairsFromDashboard('', false, button.dataset.overviewScope);
+        });
+      }
+    }
+
     // Counts that decide a pair's status dot, shared with the panel's sort.
     function pairRunSummary(pair, result) {
       const errorCount = result
@@ -4966,9 +5002,9 @@
       }</div>`;
     }
 
-    async function runPairsFromDashboard(pairId, dryRun) {
+    async function runPairsFromDashboard(pairId, dryRun, scope = '') {
       const buttons = [el('btn-dash-pairs-run'), el('btn-dash-pairs-dry'),
-        ...document.querySelectorAll('[data-dash-pair-run], [data-dash-pair-dry]')].filter(Boolean);
+        ...document.querySelectorAll('[data-dash-pair-run], [data-dash-pair-dry], [data-overview-pair], [data-overview-scope]')].filter(Boolean);
       buttons.forEach(b => { b.disabled = true; });
       const runBtn = el('btn-dash-pairs-run');
       if (runBtn && !pairId) runBtn.textContent = dryRun ? 'Previewing…' : 'Syncing…';
@@ -4980,7 +5016,7 @@
         startedAt: new Date().toISOString(),
         label: selectedPair
           ? (selectedPair.name || `${pairDashLabel(selectedPair.source)} ${selectedPair.mode === 'two_way' ? '↔' : '→'} ${pairDashLabel(selectedPair.target)}`)
-          : 'all cross-service pairs',
+          : scope === 'watchlists' ? 'watchlists' : scope === 'lists' ? 'custom lists' : scope === 'account' ? 'account data' : 'all cross-service pairs',
       };
       liveActivityRows = [];
       liveActivityCursor = 0;
@@ -4990,6 +5026,7 @@
       try {
         const payload = { dry_run: !!dryRun, background: true };
         if (pairId) payload.pair_id = pairId;
+        else if (scope) payload.scope = scope;
         const result = await apiPost('/api/profile/pairs/run', payload);
         if (!result.ok) {
           showToast(formatApiError(result.data, 'Sync pair run failed.'), true, false);
@@ -5040,6 +5077,7 @@
           activeDashboardPairRun = null;
           updateLiveActivityPanel(lastDashboardProfile || {});
           renderPairsDashPanel(lastDashboardProfile);
+          renderOverviewSync(lastDashboardProfile);
         }
         buttons.forEach(b => { b.disabled = false; });
         if (runBtn) runBtn.textContent = 'Run All';
@@ -7026,7 +7064,7 @@
         `${esc(message)} <button class="link-btn" type="button" onclick="switchView('settings')">Open settings</button>`, null);
       const readiness = el('dashboard-readiness');
       if (readiness) readiness.classList.add('hidden');
-      renderSyncGraph(null);
+      renderOverviewSync(null);
       renderRecentActivity(null);
       renderAttentionPanel(null);
       updateNavIssuesBadge(0);
@@ -7045,7 +7083,7 @@
       el('btn-stop').disabled = true;
       el('btn-stop').classList.add('hidden');
       el('btn-stop').textContent = 'Stop';
-      el('sync-label').textContent = 'Sync now';
+      el('sync-label').textContent = 'Sync all';
       el('btn-sync-history').disabled = true;
       el('btn-sync-resume').disabled = true;
       updateClearHistoryButtons(false, false);
@@ -7529,15 +7567,18 @@
       el('cards').innerHTML = metricCardsHtml(metrics, true);
       bindMetricCards();
       renderHealthHero(profile, totals, metrics);
+      const hasRunnableRoutes = profilePairs(profile).some(pair => pair.enabled !== false);
+      el('btn-sync').disabled = !!profile.sync_running || !hasRunnableRoutes;
+      el('btn-dry').disabled = !!profile.sync_running || !hasRunnableRoutes;
       updateNavIssuesBadge(metrics.problems);
 
       updateLiveActivityPanel(profile);
       // This legacy panel is permanently hidden; rebuilding its cards during
       // every status refresh only adds DOM work to visible interactions.
       renderPairsDashPanel(profile);
+      renderOverviewSync(profile);
       renderActivityPanel(profile);
       renderDryRunPreview(profile, results);
-      renderSyncGraph(profile);
       renderRecentActivity(profile);
       maybeOpenPreview(profile);
       if (currentView === 'activity') renderActivityPage();
@@ -7737,7 +7778,7 @@
       el('btn-stop').disabled = !profile.sync_running || stopping;
       el('btn-stop').classList.toggle('hidden', !profile.sync_running);
       el('btn-stop').textContent = stopping ? 'Stopping…' : 'Stop sync';
-      el('sync-label').textContent = profile.sync_running ? (stopping ? 'Stopping…' : 'Syncing…') : 'Sync now';
+      el('sync-label').textContent = profile.sync_running ? (stopping ? 'Stopping…' : 'Syncing…') : 'Sync all';
       refreshPollingForProfile(profile);
       const nowRunning = !!profile.sync_running;
       if (lastSyncRunning === true && !nowRunning) fetchUnresolved();
@@ -9388,7 +9429,11 @@
 
     function renderHealthHero(profile, totals, metrics) {
       const authBroken = REMOTE_PROVIDERS.filter(key => providerConnectionState(key) === 'err');
-      const lastSyncText = profile.last_sync ? timeAgo(profile.last_sync) : 'Never';
+      const lastPairSync = Object.values(profile.last_pair_results || {})
+        .filter(row => row && row.timestamp && !row.dry_run && !pairRunSummary({}, row).errorCount)
+        .map(row => row.timestamp).sort().at(-1);
+      const lastCompletedSync = [profile.last_sync, lastPairSync].filter(Boolean).sort().at(-1);
+      const lastSyncText = lastCompletedSync ? timeAgo(lastCompletedSync) : 'Never';
       let state = 'healthy';
       let note = '';
       let progress = null;
@@ -9413,7 +9458,7 @@
       } else if (!metrics.services) {
         state = 'idle';
         note = 'No services connected yet. <button class="link-btn" type="button" onclick="switchView(\'connections\')">Connect a service</button>';
-      } else if (!profile.last_sync) {
+      } else if (!lastCompletedSync) {
         state = 'idle';
         note = 'Nothing has been synchronized yet.';
       } else {
