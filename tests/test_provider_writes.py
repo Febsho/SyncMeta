@@ -273,6 +273,42 @@ class AniListWriteTests(unittest.TestCase):
             101,
         )
 
+    @patch("src.fribb_client.lookup_all_by_tmdb")
+    def test_split_cour_resolution_uses_the_cour_that_contains_the_episode(self, lookup_all) -> None:
+        lookup_all.return_value = [
+            {"anilist_id": 100, "season": {"tmdb": 1}, "episode_offset": {"tmdb": 0}},
+            {"anilist_id": 101, "season": {"tmdb": 1}, "episode_offset": {"tmdb": 12}},
+        ]
+        client = AniListClient(AniListConfig(username="u", access_token="t"))
+
+        self.assertEqual(client._resolve_media_id({
+            "media_type": "tv", "tmdb_id": "9000", "season": 1, "episode": 1,
+        }), 100)
+        self.assertEqual(client._resolve_media_id({
+            "media_type": "tv", "tmdb_id": "9000", "season": 1, "episode": 13,
+        }), 101)
+
+    @patch("src.fribb_client.lookup_all_by_tmdb")
+    def test_ambiguous_split_cour_or_missing_season_is_not_guessed(self, lookup_all) -> None:
+        lookup_all.return_value = [
+            {"anilist_id": 100, "season": {"tmdb": 1}, "episode_offset": {"tmdb": 0}},
+            {"anilist_id": 101, "season": {"tmdb": 1}, "episode_offset": {"tmdb": 0}},
+            {"anilist_id": 200, "season": {"tmdb": 2}, "episode_offset": {"tmdb": 0}},
+        ]
+        client = AniListClient(AniListConfig(username="u", access_token="t"))
+
+        self.assertIsNone(client._resolve_media_id({
+            "media_type": "tv", "tmdb_id": "9000", "season": 1, "episode": 4,
+        }))
+        self.assertIsNone(client._resolve_media_id({
+            "media_type": "tv", "tmdb_id": "9000", "season": 3, "episode": 1,
+        }))
+        # A show-level list item has no episode to disambiguate two cours in
+        # the earliest season, so do not silently attach it to the first.
+        self.assertIsNone(client._resolve_media_id({
+            "media_type": "tv", "tmdb_id": "9000",
+        }))
+
     @patch("src.fribb_client.lookup_by_imdb")
     @patch("src.fribb_client.lookup_by_tmdb")
     @patch("src.fribb_client.lookup_all_by_tmdb", return_value=[])

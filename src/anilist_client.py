@@ -1148,10 +1148,11 @@ class AniListClient:
         """Select AniList's season entry for canonical TMDB coordinates.
 
         TMDB/TVDB keep episodes beneath one show while AniList has a separate
-        media id for many seasons and cours.  Prefer the entry whose Fribb TMDB
-        season contains the canonical item.  For a show-level list item with no
-        season, choose the earliest mapped season instead of rejecting the
-        otherwise valid multi-entry mapping.
+        media id for many seasons and cours. Prefer the entry whose Fribb TMDB
+        season and episode offset contain the canonical item. If the mapping
+        does not uniquely identify one AniList entry, refuse it rather than
+        assigning the item to an arbitrary cour. A show-level list item can
+        safely choose the first season only when that season has one candidate.
         """
         candidates = [entry for entry in entries if isinstance(entry, dict)]
         if not candidates:
@@ -1174,30 +1175,41 @@ class AniListClient:
             if len(exact) == 1:
                 return exact[0]
             if exact:
-                # Split cours can share a TMDB season. Use episode offsets to
-                # pick the last cour that starts no later than this episode.
+                # Split cours can share a TMDB season. Use offsets to choose
+                # the unique cour whose local numbering includes this episode.
                 try:
                     episode = int(item.get("episode"))
                 except (TypeError, ValueError):
                     episode = None
-                if episode is not None:
-                    def offset(entry: dict) -> int:
-                        raw = entry.get("episode_offset")
-                        value = raw.get("tmdb", 0) if isinstance(raw, dict) else 0
-                        try:
-                            return int(value or 0)
-                        except (TypeError, ValueError):
-                            return 0
-                    eligible = [entry for entry in exact if offset(entry) < episode]
-                    if eligible:
-                        return max(eligible, key=offset)
-                return exact[0]
+                if episode is None or episode < 1:
+                    return None
 
-        ordered = sorted(
-            enumerate(candidates),
-            key=lambda pair: (tmdb_season(pair[1]) is None, tmdb_season(pair[1]) or 0, pair[0]),
-        )
-        return ordered[0][1]
+                def offset(entry: dict) -> int | None:
+                    raw = entry.get("episode_offset")
+                    value = raw.get("tmdb") if isinstance(raw, dict) else None
+                    try:
+                        return int(value or 0)
+                    except (TypeError, ValueError):
+                        return None
+
+                eligible = [entry for entry in exact
+                            if offset(entry) is not None and offset(entry) < episode]
+                if not eligible:
+                    return None
+                latest_offset = max(offset(entry) for entry in eligible)
+                latest = [entry for entry in eligible if offset(entry) == latest_offset]
+                return latest[0] if len(latest) == 1 else None
+            # A season-specific item must never fall through to a different
+            # season merely because that entry happens to be the only known
+            # mapping for the show.
+            return None
+
+        mapped = [entry for entry in candidates if tmdb_season(entry) is not None]
+        if not mapped:
+            return None
+        earliest_season = min(tmdb_season(entry) for entry in mapped)
+        earliest = [entry for entry in mapped if tmdb_season(entry) == earliest_season]
+        return earliest[0] if len(earliest) == 1 else None
 
     def save_entry(self, media_id: int, status: str, progress: int | None = None, *, repeat: int | None = None) -> dict | None:
         variables: dict = {"mediaId": int(media_id), "status": status}
