@@ -1,9 +1,10 @@
 import unittest
+from unittest.mock import Mock
 
 import requests
 
 from src.config import TraktConfig
-from src.trakt_client import TraktAuthenticationError, TraktClient
+from src.trakt_client import REQUEST_TIMEOUT, TraktAuthenticationError, TraktClient
 
 
 class FakeResponse:
@@ -116,25 +117,92 @@ class TraktClientTests(unittest.TestCase):
         with self.assertRaisesRegex(Exception, "(?i)account limit.*VIP"):
             client._get("/sync/watchlist")
 
+    @staticmethod
+    def _watchlist_page(ids, headers=None):
+        return FakeResponse(200, "[]", [
+            {"type": "movie", "movie": {"title": f"Movie {value}", "ids": {"tmdb": value}}}
+            for value in ids
+        ], headers)
+
     def test_watchlist_follows_all_pages_using_large_page_size(self) -> None:
         client = TraktClient(TraktConfig())
-        calls = []
-        client._request_response = lambda method, path, **kwargs: (
-            calls.append((method, path, kwargs["params"])) or
-            FakeResponse(200, "[]", [{"type": "movie", "movie": {
-                "title": f"Movie {kwargs['params']['page']}",
-                "ids": {"tmdb": kwargs["params"]["page"]},
-            }}], {"X-Pagination-Page-Count": "2"})
-        )
+        session = Mock()
+        session.request.side_effect = [
+            self._watchlist_page(range(1, 251), {
+                "X-Pagination-Page": "1",
+                "X-Pagination-Page-Count": "2",
+                "X-Pagination-Item-Count": "251",
+                "X-Pagination-Limit": "250",
+            }),
+            self._watchlist_page([251], {
+                "X-Pagination-Page": "2",
+                "X-Pagination-Page-Count": "2",
+                "X-Pagination-Item-Count": "251",
+                "X-Pagination-Limit": "250",
+            }),
+        ]
+        client._session = session
+        client._limiter = Mock()
 
         items = client.get_watchlist()
 
-        self.assertEqual([item["tmdb_id"] for item in items], ["1", "2"])
-        self.assertEqual(len(calls), 2)
-        self.assertEqual([call[2] for call in calls], [
-            {"extended": "full", "page": 1, "limit": 1000},
-            {"extended": "full", "page": 2, "limit": 1000},
-        ])
+        self.assertEqual([item["tmdb_id"] for item in items], [str(i) for i in range(1, 252)])
+        self.assertEqual(session.request.call_count, 2)
+        self.assertEqual(client._limiter.wait.call_count, 2)
+        for page, call in enumerate(session.request.call_args_list, start=1):
+            self.assertEqual(call.args, ("GET", "https://api.trakt.tv/sync/watchlist"))
+            self.assertEqual(call.kwargs, {
+                "timeout": REQUEST_TIMEOUT,
+                "params": {"extended": "full", "page": page, "limit": 250},
+            })
+
+    def test_watchlist_honors_a_smaller_effective_limit_without_page_count(self) -> None:
+        client = TraktClient(TraktConfig())
+        pages = [
+            self._watchlist_page([1, 2], {"X-Pagination-Limit": "2"}),
+            self._watchlist_page([3], {"X-Pagination-Limit": "2"}),
+        ]
+        client._request_response = lambda *args, **kwargs: pages.pop(0)
+        self.assertEqual([item["tmdb_id"] for item in client.get_watchlist()], ["1", "2", "3"])
+        self.assertEqual(pages, [])
+
+    def test_watchlist_uses_declared_item_count_when_page_count_is_missing(self) -> None:
+        client = TraktClient(TraktConfig())
+        pages = [
+            self._watchlist_page([1], {"X-Pagination-Item-Count": "2"}),
+            self._watchlist_page([2]),
+        ]
+        client._request_response = lambda *args, **kwargs: pages.pop(0)
+        self.assertEqual([item["tmdb_id"] for item in client.get_watchlist()], ["1", "2"])
+        self.assertEqual(pages, [])
+
+    def test_watchlist_does_not_assume_headerless_short_page_is_final(self) -> None:
+        client = TraktClient(TraktConfig())
+        pages = [self._watchlist_page([1]), self._watchlist_page([2]), self._watchlist_page([])]
+        client._request_response = lambda *args, **kwargs: pages.pop(0)
+        self.assertEqual([item["tmdb_id"] for item in client.get_watchlist()], ["1", "2"])
+        self.assertEqual(pages, [])
+
+    def test_watchlist_rejects_repeated_page_with_no_metadata(self) -> None:
+        client = TraktClient(TraktConfig())
+        client._request_response = lambda *args, **kwargs: self._watchlist_page([1])
+        with self.assertRaisesRegex(ValueError, "repeated an entry on page 2"):
+            client.get_watchlist()
+
+    def test_watchlist_rejects_final_page_when_declared_count_not_reached(self) -> None:
+        client = TraktClient(TraktConfig())
+        headers = {"X-Pagination-Page-Count": "2", "X-Pagination-Item-Count": "3"}
+        pages = [self._watchlist_page([1], headers), self._watchlist_page([2], headers)]
+        client._request_response = lambda *args, **kwargs: pages.pop(0)
+        with self.assertRaisesRegex(ValueError, "before reaching its declared item count"):
+            client.get_watchlist()
+
+    def test_watchlist_accepts_empty_snapshot_with_zero_pages(self) -> None:
+        client = TraktClient(TraktConfig())
+        client._request_response = lambda *args, **kwargs: self._watchlist_page([], {
+            "X-Pagination-Page-Count": "0", "X-Pagination-Item-Count": "0",
+        })
+        self.assertEqual(client.get_watchlist(), [])
 
     def test_watchlist_does_not_return_partial_snapshot_if_later_page_fails(self) -> None:
         client = TraktClient(TraktConfig())

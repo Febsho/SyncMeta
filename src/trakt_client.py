@@ -27,10 +27,10 @@ RATE_LIMIT_MAX = 900
 RATE_LIMIT_WINDOW = 300.0
 # Trakt accepts large /sync payloads; batch so one failure costs less work.
 TRAKT_SYNC_BATCH_SIZE = 100
-# Trakt's pagination limit is capped at 1000. Fetching the largest page keeps
-# large account watchlists to the fewest API calls without returning a
-# truncated first page as if it were the complete list.
-TRAKT_PAGE_SIZE = 1000
+# Common Trakt cap; the endpoint may enforce a smaller effective limit.
+TRAKT_PAGE_SIZE = 250
+# Guard against servers that ignore page numbers or never signal completion.
+TRAKT_WATCHLIST_MAX_PAGES = 1000
 TOKEN_REFRESH_SKEW_SECONDS = 3600
 
 DEFAULT_CATALOGS = {
@@ -316,40 +316,90 @@ class TraktClient:
         entries from another service.
         """
         entries: list[dict] = []
-        page = 1
-        while True:
-            self._check_cancelled()
+        seen: set[tuple[str, str, str]] = set()
+        page_count = item_count = effective_limit = None
+
+        def pagination_int(response: requests.Response, name: str, minimum: int) -> int | None:
+            value = response.headers.get(f"X-Pagination-{name}")
+            if value is None:
+                return None
+            try:
+                number = int(value)
+            except (TypeError, ValueError):
+                number = -1
+            if number < minimum:
+                raise ValueError(f"Trakt watchlist returned invalid pagination {name}")
+            return number
+
+        def stable(previous: int | None, current: int | None) -> int | None:
+            if current is None:
+                return previous
+            if previous is not None and current != previous:
+                raise ValueError("Trakt watchlist changed during pagination; retry the sync")
+            return current
+
+        for page in range(1, TRAKT_WATCHLIST_MAX_PAGES + 1):
             response = self._request_response("GET", "/sync/watchlist", params={
                 "extended": "full",
                 "page": page,
                 "limit": TRAKT_PAGE_SIZE,
             })
-            raw = response.json() if response.text else []
-            if not isinstance(raw, list):
+            raw = response.json()
+            if not isinstance(raw, list) or not all(isinstance(entry, dict) for entry in raw):
                 raise ValueError(f"Trakt watchlist returned an invalid page ({page})")
 
-            # The pagination headers are authoritative when present. Validate
-            # them rather than risking a silent early stop on malformed data.
-            page_count_header = (getattr(response, "headers", {}) or {}).get("X-Pagination-Page-Count")
-            if page_count_header is not None:
-                try:
-                    page_count = int(page_count_header)
-                except (TypeError, ValueError) as exc:
-                    raise ValueError("Trakt watchlist returned an invalid pagination page count") from exc
-                if page_count < page:
-                    raise ValueError("Trakt watchlist pagination ended before the requested page")
-                if not raw and page < page_count:
-                    raise ValueError(f"Trakt watchlist page {page} was empty before pagination completed")
-            else:
-                page_count = None
+            if pagination_int(response, "Page", 1) not in (None, page):
+                raise ValueError(f"Trakt watchlist did not return requested page {page}")
+            page_count = stable(page_count, pagination_int(response, "Page-Count", 0))
+            item_count = stable(item_count, pagination_int(response, "Item-Count", 0))
+            effective_limit = stable(effective_limit, pagination_int(response, "Limit", 1))
+            if effective_limit is not None and len(raw) > effective_limit:
+                raise ValueError(f"Trakt watchlist exceeded its declared page size on page {page}")
+
+            for entry in raw:
+                kind = str(entry.get("type") or "")
+                media = entry.get(kind)
+                ids = media.get("ids") if isinstance(media, dict) else None
+                entry_key = None
+                if isinstance(ids, dict):
+                    for key in ("trakt", "tmdb", "imdb", "tvdb"):
+                        if ids.get(key):
+                            entry_key = (kind, key, str(ids[key]))
+                            break
+                if entry_key is None:
+                    entry_key = (kind, "row", json.dumps(entry, sort_keys=True))
+                if entry_key in seen:
+                    raise ValueError(f"Trakt watchlist repeated an entry on page {page}; retry the sync")
+                seen.add(entry_key)
 
             entries.extend(raw)
+            total = len(entries)
+            if item_count is not None and total > item_count:
+                raise ValueError("Trakt watchlist exceeded its declared item count")
             if page_count is not None:
-                if page >= page_count:
+                if page_count == 0 and page == 1 and not raw:
+                    if item_count not in (None, 0):
+                        raise ValueError("Trakt watchlist pagination counts disagree")
                     break
-            elif len(raw) < TRAKT_PAGE_SIZE:
+                if page > page_count or (not raw and (page > 1 or page < page_count)):
+                    raise ValueError("Trakt watchlist pagination ended before the requested page")
+                if page == page_count:
+                    if item_count is not None and total != item_count:
+                        raise ValueError("Trakt watchlist ended before reaching its declared item count")
+                    break
+                if item_count is not None and total == item_count:
+                    raise ValueError("Trakt watchlist pagination counts disagree")
+            elif item_count is not None:
+                if total == item_count:
+                    break
+                if not raw:
+                    raise ValueError("Trakt watchlist ended before reaching its declared item count")
+            elif not raw or (effective_limit is not None and len(raw) < effective_limit):
+                # If the server does not publish an effective limit, even a
+                # short page can have been clamped. Confirm with the next page.
                 break
-            page += 1
+        else:
+            raise ValueError("Trakt watchlist pagination did not complete within the safety limit")
 
         return [item for item in (self._normalize_watchlist_entry(entry) for entry in entries) if item]
 
