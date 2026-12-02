@@ -1212,6 +1212,14 @@
     .sync-route-group>summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;padding:15px 4px;list-style:none}
     .sync-route-group>summary::-webkit-details-marker{display:none}.sync-route-group>summary .catalog-note{margin-left:auto}
     .sync-route-group .pair-card{margin-top:8px}
+    .watchlist-direction{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:12px;color:var(--z300);line-height:1.55}
+    .watchlist-direction strong{color:var(--z100);font-weight:600}
+    .watchlist-direction .route-arrow{font-size:16px;line-height:1;color:var(--z500)}
+    .watchlist-direction-note{width:100%;color:var(--z500);font-size:11.5px}
+    .watchlist-mode-warning{margin-top:10px;padding:10px 12px;border:1px solid rgba(193,193,193,.3);border-radius:9px;color:var(--z300);background:rgba(193,193,193,.05);font-size:12px;line-height:1.5}
+    .watchlist-run-note{font-size:11px;color:var(--z500);margin-right:auto}
+    .tmdb-actions{align-items:center;margin-top:8px}.tmdb-actions .actions-meta{min-width:0;overflow-wrap:anywhere}
+    @media(max-width:600px){ #view-watchlists .panel-header{align-items:flex-start;flex-direction:column} #view-watchlists .panel-header .actions-bar{width:100%;display:grid;grid-template-columns:1fr} #view-watchlists .panel-header .actions-bar .btn{width:100%}.watchlist-service-tools{align-items:stretch}.watchlist-service-tools .btn{min-width:max-content}}
     #list-sync-error{margin:14px 0;color:var(--z300);overflow-wrap:anywhere}
     @media(max-width:600px){.list-selected-row{align-items:flex-start}.list-selected-row .btn{padding:6px}.list-flow-grid{grid-template-columns:1fr}}
 
@@ -1422,8 +1430,8 @@
               </div>
             </div>
             <div class="health-hero-actions">
-              <button class="btn btn-primary btn-lg" id="btn-sync" onclick="runPairsFromDashboard('', false)"><span id="sync-label">Sync all</span></button>
-              <button class="btn" id="btn-dry" onclick="runPairsFromDashboard('', true)">Preview all</button>
+              <button class="btn btn-primary btn-lg" id="btn-sync" onclick="runPairsFromDashboard('', false)" title="Apply changes to connected services"><span id="sync-label">Sync all (writes)</span></button>
+              <button class="btn" id="btn-dry" onclick="runPairsFromDashboard('', true)" title="Calculate planned changes without writing to connected services">Preview all (no provider writes)</button>
               <button class="btn btn-danger hidden" id="btn-stop" onclick="stopSync()">Stop sync</button>
               <span class="next-sync-badge off" id="next-sync-badge" title="Time until the next background sync"><span class="next-sync-dot"></span><span id="next-sync-text">Next sync &mdash;</span></span>
             </div>
@@ -1438,7 +1446,7 @@
 
         <div class="overview-sync-head"><div><div class="overline">Your connections</div><h2>Sync overview</h2><p>See what is connected and start the sync you need.</p></div><button class="btn btn-sm" type="button" onclick="switchView('connections')">Manage connections</button></div>
         <div class="overview-sync-grid" id="overview-sync-grid">
-          <section class="panel overview-sync-panel" aria-labelledby="overview-watchlists-title"><div class="panel-header"><span id="overview-watchlists-title">Watchlists <small id="overview-watchlists-count"></small></span><button class="btn btn-sm" type="button" onclick="switchView('watchlists')">Manage</button></div><div class="overview-sync-intro">Your main watchlist and its destinations.</div><div class="overview-sync-list" id="overview-watchlists-body"></div><div class="overview-sync-actions"><button class="btn btn-sm btn-primary" type="button" data-overview-scope="watchlists">Sync watchlists</button></div></section>
+          <section class="panel overview-sync-panel" aria-labelledby="overview-watchlists-title"><div class="panel-header"><span id="overview-watchlists-title">Watchlists <small id="overview-watchlists-count"></small></span><button class="btn btn-sm" type="button" onclick="switchView('watchlists')">Manage</button></div><div class="overview-sync-intro">Your main watchlist and its destinations.</div><div class="overview-sync-list" id="overview-watchlists-body"></div><div class="overview-sync-actions"><button class="btn btn-sm btn-primary" type="button" data-overview-scope="watchlists" title="Apply watchlist changes to destination services">Apply watchlist sync</button></div></section>
           <section class="panel overview-sync-panel" aria-labelledby="overview-account-title"><div class="panel-header"><span id="overview-account-title">Account sync <small id="overview-account-count"></small></span><button class="btn btn-sm" type="button" onclick="switchView('sync')">Manage</button></div><div class="overview-sync-intro">Watching, watched, dropped and history routes.</div><div class="overview-sync-list" id="overview-account-body"></div><div class="overview-sync-actions"><button class="btn btn-sm btn-primary" type="button" data-overview-scope="account">Sync account data</button></div></section>
           <section class="panel overview-sync-panel" aria-labelledby="overview-lists-title"><div class="panel-header"><span id="overview-lists-title">Custom lists <small id="overview-lists-count"></small></span><button class="btn btn-sm" type="button" onclick="switchView('lists')">Manage</button></div><div class="overview-sync-intro">Each connected source list and its destination.</div><div class="overview-sync-list" id="overview-lists-body"></div><div class="overview-sync-actions"><button class="btn btn-sm btn-primary" type="button" data-overview-scope="lists">Sync lists</button></div></section>
         </div>
@@ -1501,8 +1509,8 @@
             <span class="actions-bar" style="margin-top:0">
               <span class="catalog-note" id="pairs-count" style="margin-top:0"></span>
               <button class="btn btn-sm btn-primary" type="button" id="btn-pairs-save">Save</button>
-              <button class="btn btn-sm" type="button" id="btn-pairs-dry-run">Preview</button>
-              <button class="btn btn-sm" type="button" id="btn-pairs-run">Sync account routes</button>
+              <button class="btn btn-sm" type="button" id="btn-pairs-dry-run" title="Calculate planned changes without writing to connected services">Preview (no provider writes)</button>
+              <button class="btn btn-sm" type="button" id="btn-pairs-run" title="Apply changes to connected services">Sync account routes (writes)</button>
             </span>
           </div>
           <div class="panel-body">
@@ -1529,8 +1537,8 @@
 
       <div id="view-watchlists" style="display:none">
         <h1 class="page-title">Watchlists</h1>
-        <p class="page-sub">Browse each connected service, choose a Main Watchlist and keep the selected destinations updated automatically.</p>
-        <div class="panel"><div class="panel-header"><span>Watchlist connections</span><span class="actions-bar" style="margin-top:0"><button class="btn btn-sm" type="button" id="btn-watchlists-preview" onclick="runPairs(null,true)">Preview changes</button><button class="btn btn-sm" type="button" id="btn-watchlists-run" onclick="runPairs(null,false)">Sync watchlists now</button></span></div><div class="panel-body"><div id="main-watchlist-builder" class="sync-builder"><div class="builder-empty">Loading connected watchlists…</div></div><div id="watchlist-progress" aria-live="polite"></div></div></div>
+        <p class="page-sub">Choose one source watchlist and the services that receive it. Preview calculates changes without updating service lists; Sync applies the changes to selected destinations.</p>
+        <div class="panel"><div class="panel-header"><span>Watchlist connections</span><span class="actions-bar" style="margin-top:0"><button class="btn btn-sm" type="button" id="btn-watchlists-preview" onclick="runPairs(null,true)" title="Show planned additions and removals without writing to connected services">Preview changes (no provider writes)</button><button class="btn btn-sm btn-primary" type="button" id="btn-watchlists-run" onclick="runPairs(null,false)" title="Write the selected changes to connected services">Apply sync (writes)</button></span></div><div class="panel-body"><div id="main-watchlist-builder" class="sync-builder"><div class="builder-empty">Loading connected watchlists…</div></div><div id="watchlist-progress" aria-live="polite" role="status"></div></div></div>
       </div>
 
       <div id="view-lists" style="display:none">
@@ -1831,7 +1839,7 @@
                     <div class="hint">Needed for artwork and metadata lookups: a TMDB v3 API key or v4 read token.</div>
                   </div>
                   <div class="conn-card-pmdb-field">
-                    <div class="form-row" style="margin-bottom:0"><label for="tmdb-api-key">API Key</label><input type="password" id="tmdb-api-key" placeholder="v3 API key or v4 read access token" autocomplete="off"><div class="hint"><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Get a free API key from themoviedb.org</a></div></div>
+                    <div class="form-row" style="margin-bottom:0"><label for="tmdb-api-key">API key or read token</label><input type="password" id="tmdb-api-key" placeholder="v3 API key or v4 read access token" autocomplete="off" aria-describedby="tmdb-key-help"><div class="hint" id="tmdb-key-help"><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Get a free API key from themoviedb.org</a>. Saved securely for this profile.</div><div class="actions-bar tmdb-actions"><button class="btn btn-sm btn-primary" type="button" id="btn-tmdb-save" onclick="saveTmdbKey()">Save TMDB key</button><span class="actions-meta" id="tmdb-save-state" role="status" aria-live="polite"></span></div></div>
                   </div>
                 </div>
                 <div class="connection-health" id="connection-health-tmdb"><div class="connection-health-copy"><strong>Not checked</strong><span>Test this saved connection.</span></div><button class="btn btn-sm" type="button" onclick="testConnections('tmdb')">Test</button></div>
@@ -3753,7 +3761,7 @@
     function primaryProviderAction(provider, configured, row) {
       const needsReconnect = configured && row && row.status === 'error' && row.recovery_action === 'reconnect';
       if (provider === 'pmdb' || provider === 'tmdb') {
-        const label = configured ? 'Configure' : (provider === 'pmdb' ? 'Add API key' : 'Configure TMDB');
+        const label = configured ? (provider === 'tmdb' ? 'Edit key' : 'Configure') : 'Add API key';
         return `<button class="btn btn-sm btn-primary" type="button" onclick="openConnectionAdvanced('${provider}', true)">${label}</button>`;
       }
       if (provider === 'anilist' && (needsReconnect || !configured)) return `<a class="btn btn-sm btn-primary" href="/api/anilist/auth/open" target="_blank" rel="noopener" onclick="return prepareAniListAuthLink(this)">${needsReconnect ? 'Reconnect' : 'Connect'} AniList</a>`;
@@ -3786,10 +3794,13 @@
     }
 
     async function disconnectProvider(provider) {
+      const isTmdb = provider === 'tmdb';
       const approved = await confirmDialog({
-        title: `Disconnect ${CONNECTION_LABELS[provider]}?`,
-        body: `Stored authentication for ${CONNECTION_LABELS[provider]} will be removed. Your selected sync types and lists will be kept for a later reconnect.`,
-        confirmLabel: 'Disconnect', destructive: true,
+        title: isTmdb ? 'Remove saved TMDB key?' : `Disconnect ${CONNECTION_LABELS[provider]}?`,
+        body: isTmdb
+          ? 'The saved TMDB API key will be removed. Artwork, title lookups and matching metadata will stop working until you add a key again. This does not change your sync routes.'
+          : `Stored authentication for ${CONNECTION_LABELS[provider]} will be removed. Your selected sync types and lists will be kept for a later reconnect.`,
+        confirmLabel: isTmdb ? 'Remove key' : 'Disconnect', destructive: true,
       });
       if (!approved) return;
       try {
@@ -3804,10 +3815,49 @@
         populateForm(profile.credentials, profile.options, { profile_id: profile.profile_id }, profile.sync_error || '');
         renderDashboard(profile);
         renderConnectionHealth(connectionHealth, connectionReadiness);
-        showToast(`${CONNECTION_LABELS[provider]} disconnected.`, false, true);
+        showToast(isTmdb ? 'Saved TMDB key removed.' : `${CONNECTION_LABELS[provider]} disconnected.`, false, true);
         _forceStatusRefresh();
       } catch {
         showToast(`Network error while disconnecting ${CONNECTION_LABELS[provider]}.`, true, false);
+      }
+    }
+
+    async function saveTmdbKey() {
+      const input = el('tmdb-api-key');
+      const button = el('btn-tmdb-save');
+      const status = el('tmdb-save-state');
+      const apiKey = input?.value.trim() || '';
+      if (!sessionProfileId) {
+        if (status) status.textContent = 'Open or create a profile before saving credentials.';
+        showToast('Open or create a profile before saving the TMDB key.', true, false);
+        return;
+      }
+      if (!apiKey) {
+        if (status) status.textContent = 'Enter a key or token to save.';
+        input?.focus();
+        return;
+      }
+      if (button) { button.disabled = true; button.textContent = 'Saving…'; }
+      if (status) status.textContent = 'Saving securely…';
+      try {
+        const result = await apiPost('/api/profile/tmdb/save', { api_key: apiKey });
+        if (!result.ok) throw new Error(formatApiError(result.data, 'Could not save the TMDB key.'));
+        const profile = result.data.profile;
+        if (!profile) throw new Error('TMDB key was saved, but the updated connection status was not returned. Refresh the page to verify.');
+        const tmdb = profile.credentials?.tmdb || {};
+        secretState.tmdb = { ...(secretState.tmdb || {}), api_key_saved: !!tmdb.api_key_saved };
+        setSecretInputState('tmdb-api-key', 'tmdb', 'api_key_saved', 'v3 API key or v4 read access token');
+        connectionHealth = { ...(profile.connection_health || {}) };
+        connectionReadiness = profile.connection_readiness || null;
+        renderDashboard(profile);
+        renderConnectionHealth(connectionHealth, connectionReadiness);
+        if (status) status.textContent = 'Saved securely.';
+        showToast('TMDB key saved for this profile.', false, true);
+      } catch (error) {
+        if (status) status.textContent = error.message || 'Could not save the TMDB key.';
+        showToast(error.message || 'Could not save the TMDB key.', true, false);
+      } finally {
+        if (button) { button.disabled = false; button.textContent = 'Save TMDB key'; }
       }
     }
 
@@ -3852,7 +3902,7 @@
         const identity = row && row.identity ? `Connected as @${String(row.identity).replace(/^@/, '')}` : '';
         const defaultMessage = configured ? 'Connection validation is pending.' : `${CONNECTION_LABELS[provider]} has not been connected yet.`;
         const message = row && row.message ? row.message : defaultMessage;
-        const actions = `${primaryProviderAction(provider, configured, row)}<button class="btn btn-sm" type="button" onclick="testConnections('${provider}')" ${connectionCheckRunning ? 'disabled' : ''}>${connectionCheckRunning ? 'Checking…' : 'Check'}</button>${configured && !['pmdb', 'tmdb'].includes(provider) ? `<button class="btn btn-sm btn-danger-quiet" type="button" onclick="disconnectProvider('${provider}')">Disconnect</button>` : ''}`;
+        const actions = `${primaryProviderAction(provider, configured, row)}<button class="btn btn-sm" type="button" onclick="testConnections('${provider}')" ${connectionCheckRunning ? 'disabled' : ''}>${connectionCheckRunning ? 'Checking…' : 'Check'}</button>${configured && provider !== 'pmdb' ? `<button class="btn btn-sm btn-danger-quiet" type="button" onclick="disconnectProvider('${provider}')">${provider === 'tmdb' ? 'Remove key' : 'Disconnect'}</button>` : ''}`;
         host.innerHTML = `<div class="provider-health-message"><strong>${esc(identity || presentation.title)}</strong><span>${esc(message)}</span></div><div class="provider-card-actions">${actions}</div>`;
         const dotState = status === 'healthy' ? 'ok' : (status === 'degraded' || status === 'checking' ? 'warn' : (status === 'error' ? 'err' : 'off'));
         setDot(`dot-${provider}`, dotState, row ? row.message : '');
@@ -7083,7 +7133,7 @@
       el('btn-stop').disabled = true;
       el('btn-stop').classList.add('hidden');
       el('btn-stop').textContent = 'Stop';
-      el('sync-label').textContent = 'Sync all';
+      el('sync-label').textContent = 'Sync all (writes)';
       el('btn-sync-history').disabled = true;
       el('btn-sync-resume').disabled = true;
       updateClearHistoryButtons(false, false);
@@ -7778,7 +7828,7 @@
       el('btn-stop').disabled = !profile.sync_running || stopping;
       el('btn-stop').classList.toggle('hidden', !profile.sync_running);
       el('btn-stop').textContent = stopping ? 'Stopping…' : 'Stop sync';
-      el('sync-label').textContent = profile.sync_running ? (stopping ? 'Stopping…' : 'Syncing…') : 'Sync all';
+      el('sync-label').textContent = profile.sync_running ? (stopping ? 'Stopping…' : 'Syncing…') : 'Sync all (writes)';
       refreshPollingForProfile(profile);
       const nowRunning = !!profile.sync_running;
       if (lastSyncRunning === true && !nowRunning) fetchUnresolved();
@@ -8804,13 +8854,13 @@
       const syncLabel = el('sync-label');
       if (syncBtn) syncBtn.disabled = true;
       if (dryBtn) dryBtn.disabled = true;
-      if (syncLabel) syncLabel.textContent = 'Starting...';
+      if (syncLabel) syncLabel.textContent = dryRun ? 'Preparing preview…' : 'Starting sync…';
 
       const savedProfile = await ensureProfileReadyForRun();
       if (!savedProfile) {
         if (syncBtn) syncBtn.disabled = false;
         if (dryBtn) dryBtn.disabled = false;
-        if (syncLabel) syncLabel.textContent = 'Sync now';
+        if (syncLabel) syncLabel.textContent = 'Sync all (writes)';
         return;
       }
 
@@ -8820,7 +8870,7 @@
         if (!result.ok) {
           if (syncBtn) syncBtn.disabled = false;
           if (dryBtn) dryBtn.disabled = false;
-          if (syncLabel) syncLabel.textContent = 'Sync now';
+          if (syncLabel) syncLabel.textContent = 'Sync all (writes)';
           if (result.status === 409 && /already in progress/i.test(String(result.data && result.data.error || ''))) {
             showToast('A sync is already in progress — opening dashboard.', false, true);
             switchView('overview');
@@ -8840,7 +8890,7 @@
       } catch {
         if (syncBtn) syncBtn.disabled = false;
         if (dryBtn) dryBtn.disabled = false;
-        if (syncLabel) syncLabel.textContent = 'Sync now';
+        if (syncLabel) syncLabel.textContent = 'Sync all (writes)';
         showToast('Network error while starting sync.', true, false);
       }
     }
@@ -8958,7 +9008,7 @@
       // Give instant visual feedback before the API round-trip completes.
       el('btn-stop').disabled = true;
       el('btn-stop').textContent = 'Stopping...';
-      el('sync-label').textContent = 'Stopping...';
+      el('sync-label').textContent = 'Stopping…';
 
       try {
         const result = await apiPost('/api/profile/sync/stop', {});
@@ -8966,7 +9016,7 @@
           // Restore button so the user can retry.
           el('btn-stop').disabled = false;
           el('btn-stop').textContent = 'Stop';
-          el('sync-label').textContent = 'Syncing...';
+          el('sync-label').textContent = 'Syncing…';
           showToast(formatApiError(result.data, 'Unable to stop the current sync.'), true, false);
           return;
         }
@@ -8980,7 +9030,7 @@
       } catch {
         el('btn-stop').disabled = false;
         el('btn-stop').textContent = 'Stop';
-        el('sync-label').textContent = 'Syncing...';
+        el('sync-label').textContent = 'Syncing…';
         showToast('Network error while stopping sync.', true, false);
       }
     }
@@ -11366,7 +11416,7 @@
     function watchlistServiceCard(provider) {
       const state = mainWatchlistPreviews.get(provider.key);
       const posters = state?.items?.map(item => `<div class="watchlist-poster-card">${item.poster_url ? `<img src="${escAttr(item.poster_url)}" alt="" loading="lazy">` : `<div class="watchlist-poster-fallback">${esc(item.title)}</div>`}<small>${esc(item.title)}${item.year ? ` · ${esc(String(item.year))}` : ''}</small></div>`).join('') || '';
-      return `<div class="watchlist-service"><label class="sync-choice service-choice"><input type="radio" name="main-watchlist-source" value="${escAttr(provider.key)}" ${provider.key === mainWatchlistSource ? 'checked' : ''}>${serviceMark(provider.key)}<span><strong>${esc(provider.label)}</strong><small>${state ? `${state.count} titles · ${state.matched} match${state.matched === 1 ? '' : 'es'}` : 'Watchlist / Plan to Watch'}</small></span></label>
+      return `<div class="watchlist-service"><label class="sync-choice service-choice"><input type="radio" name="main-watchlist-source" value="${escAttr(provider.key)}" ${provider.key === mainWatchlistSource ? 'checked' : ''}>${serviceMark(provider.key)}<span><strong>${esc(provider.label)}</strong><small>${provider.key === mainWatchlistSource ? 'Selected source · read only' : 'Watchlist / Plan to Watch'}</small>${state ? `<small>${state.count} titles · ${state.matched} matches</small>` : ''}</span></label>
         <div class="watchlist-service-tools"><input type="search" data-watchlist-filter="${escAttr(provider.key)}" placeholder="Filter titles…" value="${escAttr(state?.query || '')}" aria-label="Filter ${escAttr(provider.label)} watchlist"><button class="btn btn-sm" type="button" data-watchlist-preview="${escAttr(provider.key)}">${state ? 'Refresh' : 'Show posters'}</button></div>
         ${state ? `<div class="watchlist-poster-strip" aria-label="${escAttr(provider.label)} watchlist titles">${posters || '<span class="catalog-note">No matching titles.</span>'}</div>${state.has_more ? `<button class="btn btn-sm" type="button" data-watchlist-more="${escAttr(provider.key)}">Show more · ${state.items.length} of ${state.matched}</button>` : ''}${!state.posters_available ? '<div class="catalog-note">Add a TMDB key in Connections for posters; titles remain visible.</div>' : ''}` : ''}</div>`;
     }
@@ -11396,12 +11446,14 @@
       const targets = providers.filter(p => p.key !== mainWatchlistSource && quickSyncSupportedCategories(mainWatchlistSource,p.key).some(c => c.key === 'watchlist'));
       const hasSavedMain = pairsState.pairs.some(pair=>String(pair.name||'').startsWith('Main Watchlist ·'));
       mainWatchlistTargets = new Set([...mainWatchlistTargets].filter(key => targets.some(p => p.key === key)));
-      node.innerHTML = `<div class="sync-builder-head"><div><div class="sync-builder-title">Your connected watchlists</div><div class="sync-builder-copy">The selected Main Watchlist supplies Plan to Watch titles. Changes are checked automatically every 12 hours.</div></div><span class="pair-badge">Automatic · 12 hours</span></div>
-        <div class="sync-builder-grid"><div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">1</span>Main Watchlist</div><div class="sync-source-grid">${providers.map(watchlistServiceCard).join('')}</div></div>
-        <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">2</span>Copy to</div><div class="sync-source-grid">${targets.length ? targets.map(p => `<label class="sync-choice service-choice"><input type="checkbox" data-main-watchlist-target value="${escAttr(p.key)}" ${mainWatchlistTargets.has(p.key) ? 'checked' : ''}>${serviceMark(p.key)}<span><strong>${esc(p.label)}</strong><small>Writable Watchlist</small></span></label>`).join('') : '<div class="builder-empty">Connect another service that accepts Watchlist titles.</div>'}</div></div></div>
-        <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">3</span>When Main changes</div><select id="main-watchlist-mode"><option value="additive" ${mainWatchlistMode==='additive'?'selected':''}>Only add missing titles</option><option value="mirror" ${mainWatchlistMode==='mirror'?'selected':''}>Fully match Main · remove extra titles</option></select></div>
-        <div class="feature-requirements"><strong>How it works:</strong> SyncMeta checks for changes every 12 hours. “Only add” preserves extra titles on destinations. “Fully match” can remove titles you added there manually; review the preview before the first full match. SIMKL uses Plan to Watch; PublicMetaDB receives only planned titles.</div>
-        <div class="sync-builder-foot"><span class="sync-builder-summary">${mainWatchlistTargets.size} destination${mainWatchlistTargets.size === 1 ? '' : 's'} selected</span><button class="btn btn-primary" type="button" id="btn-main-watchlist-save" ${mainWatchlistTargets.size||hasSavedMain ? '' : 'disabled'}>Save watchlist settings</button></div>`;
+      const selectedSource = providers.find(p => p.key === mainWatchlistSource);
+      const selectedTargets = targets.filter(p => mainWatchlistTargets.has(p.key));
+      node.innerHTML = `<div class="sync-builder-head"><div><div class="sync-builder-title">Choose your watchlist flow</div><div class="sync-builder-copy">Pick one service to read from, then choose where its Watchlist / Plan to Watch should be copied. Scheduled sync checks run every 12 hours after you save.</div></div><span class="pair-badge">Automatic · every 12 hours</span></div>
+        <div class="sync-builder-grid"><div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">1</span>Read from · source</div><div class="sync-source-grid">${providers.map(watchlistServiceCard).join('')}</div></div>
+        <div class="sync-builder-step"><div class="sync-builder-label"><span class="sync-builder-num">2</span>Write to · destinations</div><div class="sync-source-grid">${targets.length ? targets.map(p => `<label class="sync-choice service-choice"><input type="checkbox" data-main-watchlist-target value="${escAttr(p.key)}" ${mainWatchlistTargets.has(p.key) ? 'checked' : ''}>${serviceMark(p.key)}<span><strong>${esc(p.label)}</strong><small>Receives Watchlist updates</small></span></label>`).join('') : '<div class="builder-empty">Connect another service that accepts Watchlist titles.</div>'}</div></div></div>
+        <div class="watchlist-direction" aria-live="polite"><strong>${esc(selectedSource?.label || 'Select a source')}</strong><span class="route-arrow" aria-hidden="true">→</span><span>${selectedTargets.length ? selectedTargets.map(p => esc(p.label)).join(' · ') : 'Select one or more destinations'}</span><div class="watchlist-direction-note">The source is read. Selected destinations can be changed by a sync.</div></div>
+        <div class="sync-builder-step" style="margin-top:12px"><div class="sync-builder-label"><span class="sync-builder-num">3</span>How destination lists are updated</div><select id="main-watchlist-mode" aria-describedby="main-watchlist-mode-help"><option value="additive" ${mainWatchlistMode==='additive'?'selected':''}>Add missing titles only · keep other destination titles</option><option value="mirror" ${mainWatchlistMode==='mirror'?'selected':''}>Match the source exactly · remove extra destination titles</option></select><div id="main-watchlist-mode-help" class="catalog-note">${mainWatchlistMode === 'mirror' ? 'This setting can remove titles from the destinations. Preview the changes before applying a sync.' : 'Safe default: existing extra titles on destinations are preserved.'}</div>${mainWatchlistMode === 'mirror' ? '<div class="watchlist-mode-warning" role="note"><strong>Removal enabled.</strong> Applying a sync in this mode may remove titles that exist only on a destination. Run a read-only preview first.</div>' : ''}</div>
+        <div class="sync-builder-foot"><span class="sync-builder-summary">${selectedSource ? `${esc(selectedSource.label)} → ${selectedTargets.length ? selectedTargets.map(p => esc(p.label)).join(', ') : 'no destinations selected'}` : 'Choose a source and destination.'}</span><button class="btn btn-primary" type="button" id="btn-main-watchlist-save" ${mainWatchlistTargets.size||hasSavedMain ? '' : 'disabled'}>Save schedule and route</button></div>`;
       node.querySelectorAll('input[name="main-watchlist-source"]').forEach(input => input.addEventListener('change',()=>{mainWatchlistSource=input.value;renderMainWatchlistBuilder();}));
       node.querySelectorAll('[data-watchlist-preview]').forEach(button => button.addEventListener('click',()=>loadMainWatchlistPreview(button.dataset.watchlistPreview,{refresh:true})));
       node.querySelectorAll('[data-watchlist-more]').forEach(button => button.addEventListener('click',()=>loadMainWatchlistPreview(button.dataset.watchlistMore,{more:true})));
