@@ -404,6 +404,32 @@ class SyncServiceTests(unittest.TestCase):
             ["Watching - Series"],
         )
 
+    def test_keeps_managed_lists_when_source_freshness_skips_inventory(self) -> None:
+        service, pmdb = self.build_service(delete_disabled_lists=True)
+        service._config.sync.simkl_activities_ts = "unchanged"
+        service._fetch_simkl_activities_ts = lambda: "unchanged"
+
+        service.run()
+
+        self.assertEqual(pmdb.deleted_lists, [])
+        self.assertEqual(len(service.managed_lists), 2)
+
+    def test_keeps_managed_lists_and_reports_failed_source_read(self) -> None:
+        service, pmdb = self.build_service(delete_disabled_lists=True)
+
+        def fail():
+            raise TimeoutError("fixture source read failed")
+
+        service._sync_simkl = fail
+        service._fetch_simkl_activities_ts = lambda: "fresh"
+
+        results = service.run()
+
+        self.assertEqual(pmdb.deleted_lists, [])
+        self.assertEqual(len(service.managed_lists), 2)
+        self.assertTrue(any("fixture source read failed" in e for row in results for e in row.errors))
+        self.assertTrue(all(not row.activities_ts for row in results if row.errors))
+
     def test_keeps_disabled_managed_lists_when_option_off(self) -> None:
         service, pmdb = self.build_service(delete_disabled_lists=False)
 

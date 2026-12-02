@@ -621,6 +621,10 @@ class SyncService:
             logger.info("Trakt unchanged since last sync — skipping Trakt sources")
 
         all_stats: list[SyncStats] = []
+        # A freshness skip or failed source makes the list inventory
+        # incomplete. Absence from the resulting rows then says nothing
+        # about which managed lists have actually been disabled.
+        list_inventory_complete = not (simkl_unchanged or trakt_unchanged)
         if self._sync_modes["lists"]:
             logger.info("── List Sync ──────────────────────────────────────────")
             self._prime_pmdb_list_index()
@@ -664,6 +668,10 @@ class SyncService:
                         except SyncCancelled:
                             cancelled = True
                         except Exception as exc:
+                            list_inventory_complete = False
+                            failure = SyncStats(source_name=source_name, display_name=f"{source_name} list sync")
+                            self._record_error(failure, "fetch", f"{source_name} list sync incomplete: {exc}")
+                            all_stats.append(failure)
                             logger.error("%s sync failed: %s", source_name, exc, exc_info=True)
                         self._publish_progress(all_stats, force=True)
                 except SyncCancelled:
@@ -685,6 +693,7 @@ class SyncService:
                 all_stats.append(wl_stats)
                 self._publish_progress(all_stats, force=True)
 
+        list_inventory_complete = list_inventory_complete and not any(row.errors for row in all_stats)
         if self._sync_modes["history"] or self._sync_modes["resume"]:
             logger.info("── Watch History / Resume ─────────────────────────────")
             activity_rows: list[SyncStats] = []
@@ -712,13 +721,16 @@ class SyncService:
             self._publish_progress(all_stats, force=True)
 
         if self._sync_modes["lists"] and not self._config.sync.dry_run and self._config.sync.delete_disabled_lists:
-            desired_names = {stats.list_name for stats in all_stats if stats.list_name}
-            self._delete_disabled_lists(desired_names)
+            if list_inventory_complete:
+                desired_names = {stats.list_name for stats in all_stats if stats.list_name}
+                self._delete_disabled_lists(desired_names)
+            else:
+                logger.warning("Skipped managed-list cleanup: source list inventory is incomplete")
 
         # Stamp freshness timestamps on all stats rows so profile_store can
         # persist them even if no activity (history/resume) rows were emitted.
         for row in all_stats:
-            if not row.activities_ts:
+            if not row.activities_ts and not row.errors:
                 src = row.source_name.lower()
                 if "simkl" in src and simkl_ts:
                     row.activities_ts = simkl_ts
