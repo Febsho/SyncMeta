@@ -27,6 +27,10 @@ RATE_LIMIT_MAX = 900
 RATE_LIMIT_WINDOW = 300.0
 # Trakt accepts large /sync payloads; batch so one failure costs less work.
 TRAKT_SYNC_BATCH_SIZE = 100
+# Trakt's pagination limit is capped at 1000. Fetching the largest page keeps
+# large account watchlists to the fewest API calls without returning a
+# truncated first page as if it were the complete list.
+TRAKT_PAGE_SIZE = 1000
 TOKEN_REFRESH_SKEW_SECONDS = 3600
 
 DEFAULT_CATALOGS = {
@@ -304,8 +308,50 @@ class TraktClient:
             raise
 
     def get_watchlist(self) -> list[dict]:
-        raw = self._get("/sync/watchlist", params={"extended": "full"}) or []
-        return [item for item in (self._normalize_watchlist_entry(entry) for entry in raw) if item]
+        """Return the complete watchlist, fetching every Trakt pagination page.
+
+        A failed or interrupted later page deliberately raises instead of
+        returning the items collected so far: callers mirror this snapshot,
+        and treating a partial snapshot as authoritative could remove valid
+        entries from another service.
+        """
+        entries: list[dict] = []
+        page = 1
+        while True:
+            self._check_cancelled()
+            response = self._request_response("GET", "/sync/watchlist", params={
+                "extended": "full",
+                "page": page,
+                "limit": TRAKT_PAGE_SIZE,
+            })
+            raw = response.json() if response.text else []
+            if not isinstance(raw, list):
+                raise ValueError(f"Trakt watchlist returned an invalid page ({page})")
+
+            # The pagination headers are authoritative when present. Validate
+            # them rather than risking a silent early stop on malformed data.
+            page_count_header = (getattr(response, "headers", {}) or {}).get("X-Pagination-Page-Count")
+            if page_count_header is not None:
+                try:
+                    page_count = int(page_count_header)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("Trakt watchlist returned an invalid pagination page count") from exc
+                if page_count < page:
+                    raise ValueError("Trakt watchlist pagination ended before the requested page")
+                if not raw and page < page_count:
+                    raise ValueError(f"Trakt watchlist page {page} was empty before pagination completed")
+            else:
+                page_count = None
+
+            entries.extend(raw)
+            if page_count is not None:
+                if page >= page_count:
+                    break
+            elif len(raw) < TRAKT_PAGE_SIZE:
+                break
+            page += 1
+
+        return [item for item in (self._normalize_watchlist_entry(entry) for entry in entries) if item]
 
     def get_collection(self) -> list[dict]:
         """Return the user's Trakt collection as canonical items.

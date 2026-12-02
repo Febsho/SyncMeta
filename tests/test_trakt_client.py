@@ -7,10 +7,11 @@ from src.trakt_client import TraktAuthenticationError, TraktClient
 
 
 class FakeResponse:
-    def __init__(self, status_code: int, text: str = "", payload=None) -> None:
+    def __init__(self, status_code: int, text: str = "", payload=None, headers=None) -> None:
         self.status_code = status_code
         self.text = text
         self._payload = payload
+        self.headers = headers or {}
 
     def raise_for_status(self) -> None:
         if self.status_code >= 400:
@@ -114,6 +115,50 @@ class TraktClientTests(unittest.TestCase):
 
         with self.assertRaisesRegex(Exception, "(?i)account limit.*VIP"):
             client._get("/sync/watchlist")
+
+    def test_watchlist_follows_all_pages_using_large_page_size(self) -> None:
+        client = TraktClient(TraktConfig())
+        calls = []
+        client._request_response = lambda method, path, **kwargs: (
+            calls.append((method, path, kwargs["params"])) or
+            FakeResponse(200, "[]", [{"type": "movie", "movie": {
+                "title": f"Movie {kwargs['params']['page']}",
+                "ids": {"tmdb": kwargs["params"]["page"]},
+            }}], {"X-Pagination-Page-Count": "2"})
+        )
+
+        items = client.get_watchlist()
+
+        self.assertEqual([item["tmdb_id"] for item in items], ["1", "2"])
+        self.assertEqual(len(calls), 2)
+        self.assertEqual([call[2] for call in calls], [
+            {"extended": "full", "page": 1, "limit": 1000},
+            {"extended": "full", "page": 2, "limit": 1000},
+        ])
+
+    def test_watchlist_does_not_return_partial_snapshot_if_later_page_fails(self) -> None:
+        client = TraktClient(TraktConfig())
+        calls = 0
+
+        def response(method, path, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return FakeResponse(200, "[]", [{"type": "movie", "movie": {
+                    "title": "First page", "ids": {"tmdb": 1},
+                }}], {"X-Pagination-Page-Count": "2"})
+            raise requests.Timeout("second page timed out")
+
+        client._request_response = response
+        with self.assertRaises(requests.Timeout):
+            client.get_watchlist()
+        self.assertEqual(calls, 2)
+
+    def test_watchlist_rejects_non_list_page(self) -> None:
+        client = TraktClient(TraktConfig())
+        client._request_response = lambda *args, **kwargs: FakeResponse(200, "{}", {"error": "bad"})
+        with self.assertRaisesRegex(ValueError, "invalid page"):
+            client.get_watchlist()
 
     def test_401_raises_reconnect_error(self) -> None:
         client = TraktClient(TraktConfig(base_url="https://api.trakt.tv"))
