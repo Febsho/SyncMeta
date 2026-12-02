@@ -2798,6 +2798,29 @@ class SyncServiceTests(unittest.TestCase):
         self.assertEqual(pmdb.deleted_lists, [])
         self.assertEqual(len(pmdb.watched), 2)
 
+    def test_trakt_watchlist_read_shared_only_within_one_run(self) -> None:
+        service, _ = self.build_service(delete_disabled_lists=False)
+        service._config.sync.dry_run = True
+        service._config.sync.trakt_sync_to_pmdb_watchlist = True
+        service._config.trakt.enabled = True
+        service._config.trakt.sync_watchlist_shows = True
+        reads = []
+
+        class CountingTraktClient(StubTraktClient):
+            def get_watchlist(self):
+                reads.append(True)
+                return super().get_watchlist()
+
+        service._trakt = CountingTraktClient()
+        first = service.run()
+        self.assertEqual(len(reads), 1)
+        self.assertEqual(
+            len([row for row in first if "Watchlist" in row.display_name]),
+            2,
+        )
+        service.run()
+        self.assertEqual(len(reads), 2)
+
     def test_pmdb_native_watchlist_reconciles_removed_and_added_items(self) -> None:
         config = AppConfig(
             simkl=SimklConfig(

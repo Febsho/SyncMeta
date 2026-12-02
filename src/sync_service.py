@@ -323,6 +323,7 @@ class SyncService:
             if key and isinstance(value, dict)
         }
         self._current_source_activities: dict[str, str] = {}
+        self._trakt_watchlist_snapshot: list[dict] | None = None
 
     def _make_anime_root_resolver(self):
         """Return a callable used by ItemMatcher to lazily walk AniList prequel chains."""
@@ -580,6 +581,7 @@ class SyncService:
     def run(self) -> list[SyncStats]:
         """Execute a full sync cycle. Returns stats per synced list."""
         self._check_cancelled()
+        self._trakt_watchlist_snapshot = None
         self._set_status("Preparing sync")
         flags = []
         if self._config.sync.dry_run:
@@ -741,6 +743,15 @@ class SyncService:
         self._log_results(all_stats)
         return all_stats
 
+    def _trakt_watchlist_for_run(self) -> list[dict]:
+        # Legacy per-type lists and the merged native PMDB watchlist are
+        # processed in sequence. Share only a complete successful read;
+        # never cache a failure or carry a snapshot into a later run.
+        self._check_cancelled()
+        if self._trakt_watchlist_snapshot is None:
+            self._trakt_watchlist_snapshot = self._trakt.get_watchlist()
+        return self._trakt_watchlist_snapshot
+
     def _sync_pmdb_watchlist(self) -> SyncStats | None:
         """Merge selected watchlist items from enabled providers into the PMDB native watchlist."""
         # Collect which sources are active, then fetch them concurrently.
@@ -766,7 +777,7 @@ class SyncService:
                 if simkl_enabled:
                     all_items.extend(_fetch_simkl_plantowatch())
                 elif trakt_enabled:
-                    all_items.extend(self._trakt.get_watchlist() or [])
+                    all_items.extend(self._trakt_watchlist_for_run())
                 else:
                     all_items.extend(self._anilist_root_client.get_status("PLANNING") or [])
             else:
@@ -776,7 +787,7 @@ class SyncService:
                     if simkl_enabled:
                         futures.append(pool.submit(_fetch_simkl_plantowatch))
                     if trakt_enabled:
-                        futures.append(pool.submit(self._trakt.get_watchlist))
+                        futures.append(pool.submit(self._trakt_watchlist_for_run))
                     if anilist_enabled:
                         futures.append(pool.submit(self._anilist_root_client.get_status, "PLANNING"))
                     for future in futures:
@@ -2504,7 +2515,7 @@ class SyncService:
             if should_sync_watchlist_shows:
                 self._publish_pending_list(_status_list_name("shows", "watchlist"), _display_status_name("shows", "watchlist"), "Trakt")
             self._set_status("Fetching Trakt watchlist")
-            watchlist_items = self._trakt.get_watchlist()
+            watchlist_items = self._trakt_watchlist_for_run()
             grouped = {
                 "shows": [item for item in watchlist_items if item["media_type"] == "tv"],
                 "movies": [item for item in watchlist_items if item["media_type"] == "movie"],
