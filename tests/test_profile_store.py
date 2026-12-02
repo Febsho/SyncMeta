@@ -105,6 +105,33 @@ class ProfileStoreTests(unittest.TestCase):
         self.assertIsNotNone(loaded["next_sync_at"])
         self.assertGreater(datetime.fromisoformat(loaded["next_sync_at"]), datetime.now(timezone.utc))
 
+    def test_tmdb_key_survives_profile_updates_and_encrypted_store_reload(self) -> None:
+        credentials = {**self.credentials, "tmdb": {"api_key": "dummy-tmdb-key"}}
+        created = self.store.create_profile("secret", credentials, self.options)
+        profile_id = created["profile_id"]
+
+        # A settings save that omits the optional integration, or submits its
+        # masked/blank input, must not erase a saved credential.
+        self.store.update_profile_by_id(profile_id, {"pmdb": {"api_key": ""}}, self.options)
+        self.store.update_profile_by_id(profile_id, {"tmdb": {"api_key": ""}}, self.options)
+
+        reloaded = ProfileStore(Path(self.tmpdir.name) / "profiles.json")
+        private = reloaded.get_private_profile_by_id(profile_id)
+        self.assertEqual(private["credentials"]["tmdb"]["api_key"], "dummy-tmdb-key")
+        public = reloaded.get_profile_by_id(profile_id)
+        self.assertTrue(public["credentials"]["tmdb"]["api_key_saved"])
+        self.assertNotIn("api_key", public["credentials"]["tmdb"])
+
+    def test_tmdb_key_can_be_explicitly_cleared(self) -> None:
+        credentials = {**self.credentials, "tmdb": {"api_key": "dummy-tmdb-key"}}
+        created = self.store.create_profile("secret", credentials, self.options)
+
+        public = self.store.disconnect_provider(created["profile_id"], "tmdb")
+        private = self.store.get_private_profile_by_id(created["profile_id"])
+
+        self.assertFalse(public["credentials"]["tmdb"]["api_key_saved"])
+        self.assertEqual(private["credentials"]["tmdb"]["api_key"], "")
+
     def test_readiness_context_excludes_large_state_and_is_a_snapshot(self) -> None:
         created = self.store.create_profile("secret", self.credentials, self.options)
         profile_id = created["profile_id"]

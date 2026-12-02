@@ -344,6 +344,52 @@ class WebTests(unittest.TestCase):
         private = web._profile_store.get_private_profile_by_id(profile["profile_id"])
         self.assertEqual(private["credentials"]["simkl"]["access_token"], "")
 
+    def test_tmdb_key_saves_on_profile_endpoint_and_can_be_removed(self) -> None:
+        profile = web._profile_store.create_profile(
+            "secret", _blank_credentials(), {"auto_sync": False, "media_types": ["movies"]},
+        )
+        _, configuration_errors = web._validate_profile_configuration(
+            _blank_credentials(), {"auto_sync": False, "media_types": ["movies"]},
+        )
+        self.assertIn("Configure at least one source", configuration_errors[0])
+        self.client.post("/api/profile/login", json={
+            "profile_id": profile["profile_id"], "password": "secret",
+        })
+
+        # This route must accept a TMDB-only save independently of the
+        # application's source-provider configuration validator.
+        saved = self.client.post("/api/profile/tmdb/save", json={
+            "api_key": "dummy-tmdb-key",
+        })
+        self.assertEqual(saved.status_code, 200, saved.get_json())
+        self.assertTrue(saved.get_json()["profile"]["credentials"]["tmdb"]["api_key_saved"])
+        self.assertNotIn("dummy-tmdb-key", saved.get_data(as_text=True))
+        self.assertEqual(
+            web._profile_store.get_private_profile_by_id(profile["profile_id"])
+            ["credentials"]["tmdb"]["api_key"],
+            "dummy-tmdb-key",
+        )
+
+        removed = self.client.post(
+            "/api/profile/connections/disconnect", json={"provider": "tmdb"},
+        )
+        self.assertEqual(removed.status_code, 200)
+        self.assertFalse(removed.get_json()["profile"]["credentials"]["tmdb"]["api_key_saved"])
+
+    def test_tmdb_save_requires_session_and_nonblank_key(self) -> None:
+        self.assertEqual(self.client.post(
+            "/api/profile/tmdb/save", json={"api_key": "dummy"},
+        ).status_code, 401)
+        profile = web._profile_store.create_profile(
+            "secret", _blank_credentials(), {"auto_sync": False, "media_types": ["movies"]},
+        )
+        self.client.post("/api/profile/login", json={
+            "profile_id": profile["profile_id"], "password": "secret",
+        })
+        self.assertEqual(self.client.post(
+            "/api/profile/tmdb/save", json={"api_key": "  "},
+        ).status_code, 400)
+
     def test_index_contains_production_connection_card_states_and_actions(self) -> None:
         html = self.client.get("/").get_data(as_text=True)
 

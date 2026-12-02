@@ -3235,10 +3235,32 @@ def api_profile_connections_disconnect():
         return _clear_session_cookie(_json_error("Sign in first", 401)[0]), 401
     body = request.get_json(silent=True) or {}
     provider = str(body.get("provider") or "").strip().lower()
-    if provider not in {"simkl", "trakt", "anilist", "mdblist"}:
+    if provider not in {"simkl", "trakt", "anilist", "mdblist", "tmdb"}:
         return _json_error("Provider cannot be disconnected", 400)
     try:
         profile = _profile_store.disconnect_provider(profile_id, provider)
+    except KeyError:
+        return _clear_session_cookie(_json_error("Profile not found", 404)[0]), 404
+    except ValueError as exc:
+        return _json_error(str(exc), 400)
+    return _profile_response(profile, include_credentials=True)
+
+
+@app.route("/api/profile/tmdb/save", methods=["POST"])
+def api_profile_tmdb_save():
+    """Persist the optional TMDB key independently of sync-source setup."""
+    profile_id = _current_profile_id()
+    if not profile_id:
+        return _clear_session_cookie(_json_error("Sign in first", 401)[0]), 401
+    body = request.get_json(silent=True) or {}
+    api_key = str(body.get("api_key") or "").strip()
+    if not api_key:
+        return _json_error(
+            "TMDB API key is required", 400,
+            hint="Enter a TMDB v3 API key or v4 read access token. To remove a saved key, use Disconnect.",
+        )
+    try:
+        profile = _profile_store.update_tmdb_api_key(profile_id, api_key)
     except KeyError:
         return _clear_session_cookie(_json_error("Profile not found", 404)[0]), 404
     except ValueError as exc:

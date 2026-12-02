@@ -3172,6 +3172,10 @@ class ProfileStore:
                 "api_key", "client_id", "client_secret", "access_token",
                 "refresh_token", "access_token_expires_at",
             ),
+            # TMDB is metadata-only, but its key still needs an explicit,
+            # authenticated removal path. Profile saves intentionally treat
+            # blank/omitted secret fields as "keep the saved value".
+            "tmdb": ("api_key",),
         }
         normalized_provider = str(provider or "").strip().lower()
         if normalized_provider not in auth_fields:
@@ -3186,6 +3190,26 @@ class ProfileStore:
             health = _normalize_connection_health(profile.get("connection_health"))
             health.pop(normalized_provider, None)
             profile["connection_health"] = health
+            profile["updated_at"] = utc_now_iso()
+            self._save_locked()
+            return self._public_profile(profile, include_credentials=True)
+
+    def update_tmdb_api_key(self, profile_id: str, api_key: str) -> dict:
+        """Save only the optional TMDB metadata key for an authenticated profile.
+
+        TMDB is not a SyncMeta source, so its independent settings must remain
+        savable even before the user connects a synchronization provider.
+        Empty values are deliberately rejected; use disconnect_provider to
+        explicitly remove a previously stored key.
+        """
+        value = str(api_key or "").strip()
+        if not value:
+            raise ValueError("TMDB API key is required")
+        with self._lock:
+            profile = self._get_profile_locked(profile_id)
+            credentials = normalize_credentials(profile.get("credentials"))
+            credentials["tmdb"]["api_key"] = value
+            profile["credentials"] = credentials
             profile["updated_at"] = utc_now_iso()
             self._save_locked()
             return self._public_profile(profile, include_credentials=True)
