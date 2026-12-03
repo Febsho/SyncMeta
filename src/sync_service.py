@@ -1438,6 +1438,7 @@ class SyncService:
             return item
         if episode <= 0:
             return item
+        anilist_derived = bool(item.get("anilist_derived"))
         simkl_season = int(item.get("season") or 1)
 
         cache_key = (
@@ -1535,7 +1536,9 @@ class SyncService:
             return remapped
 
         # ── Path 1: Anime-Lists XML exact remap ────────────────────────────────
-        xml_remapped = self._remap_via_anime_lists_xml(item, tmdb_id, episode)
+        xml_remapped = self._remap_via_anime_lists_xml(
+            item, tmdb_id, episode, require_verified=anilist_derived,
+        )
         if xml_remapped:
             validated = _validate_and_fix(xml_remapped)
             if validated is None:
@@ -1547,7 +1550,9 @@ class SyncService:
         # ── Path 2 & 3: Fribb anime-lists ──────────────────────────────────────
         fribb = self._lookup_fribb_entry(item, allow_root_fallback=False)
         if fribb is not None:
-            remapped = self._remap_via_fribb(fribb, tmdb_id, episode)
+            remapped = self._remap_via_fribb(
+                fribb, tmdb_id, episode, require_verified=anilist_derived,
+            )
             if remapped:
                 validated = _validate_and_fix(remapped)
                 if validated is None:
@@ -1556,6 +1561,17 @@ class SyncService:
                 remapped = validated
                 self._anime_history_remap_cache[cache_key] = dict(remapped)
                 return {**item, **remapped}
+
+        # AniList episode numbers are local to a media entry/cour. A bare TMDB
+        # title match does not establish that local episode 7 is TMDB S1E7 (or
+        # that it belongs to a particular season). Do not use the legacy
+        # season-one/TVDB-equals-TMDB fallbacks for derived AniList progress.
+        # A non-zero prequel-chain offset is explicit enough to use the PMDB
+        # anime-season episode-count map below; without it we need a verified
+        # Fribb, Anime-Lists, or PMDB per-season mapping.
+        if anilist_derived and offset <= 0:
+            self._anime_history_remap_cache[cache_key] = {"tmdb_id": None}
+            return {**item, "tmdb_id": None}
 
         # Remaining paths only make sense when there is a non-zero offset
         # (offset == 0 means the item IS the root season; no remapping needed).
@@ -1720,7 +1736,9 @@ class SyncService:
 
         return None
 
-    def _remap_via_anime_lists_xml(self, item: dict, item_tmdb_id: int, episode: int) -> dict | None:
+    def _remap_via_anime_lists_xml(
+        self, item: dict, item_tmdb_id: int, episode: int, *, require_verified: bool = False,
+    ) -> dict | None:
         anidb_id = item.get("anidb_id") or (item.get("ids") or {}).get("anidb")
         if not anidb_id:
             fribb = self._lookup_fribb_entry(item, allow_root_fallback=False)
@@ -1788,6 +1806,9 @@ class SyncService:
                 out["tmdb_id"] = tmdb_id
             return out
 
+        if require_verified:
+            return None
+
         return {"season": tvdb_season, "episode": tvdb_episode, **({"tmdb_id": tmdb_id} if tmdb_id != item_tmdb_id else {})}
 
     @staticmethod
@@ -1809,7 +1830,9 @@ class SyncService:
             offset = _safe_season_int(offset_raw.get(namespace)) or 0
         return season, offset
 
-    def _remap_via_fribb(self, fribb: dict, item_tmdb_id: int, episode: int) -> dict | None:
+    def _remap_via_fribb(
+        self, fribb: dict, item_tmdb_id: int, episode: int, *, require_verified: bool = False,
+    ) -> dict | None:
         """Use Fribb's season info to remap an episode into TMDB numbering.
 
         Fribb records which season of a target database this AniList/MAL entry
@@ -1860,6 +1883,9 @@ class SyncService:
                         return out
             except Exception:
                 pass
+
+        if require_verified:
+            return None
 
         # Fallback: tvdb_season == tmdb_season holds for most shows where each
         # cour / arc gets its own TMDB season (AoT, DanDaDan, etc.).
@@ -1942,16 +1968,29 @@ class SyncService:
         tmdb_season + tmdb_episode_start.  We find the matching entry and compute
         the TMDB episode from the start offset.
         """
+        matches: set[tuple[int, int]] = set()
         for s in seasons:
             try:
                 if int(s["season_number"]) != tvdb_season:
                     continue
                 tmdb_season = int(s["tmdb_season"])
                 tmdb_start = int(s["tmdb_episode_start"])
+                count = s.get("episode_count")
+                tmdb_end = s.get("tmdb_episode_end")
+                if tmdb_season <= 0 or tmdb_start <= 0 or tvdb_episode <= 0:
+                    continue
+                if count is not None and (int(count) <= 0 or tvdb_episode > int(count)):
+                    continue
+                tmdb_episode = tmdb_start + (tvdb_episode - 1)
+                if tmdb_end is not None and (int(tmdb_end) < tmdb_start or tmdb_episode > int(tmdb_end)):
+                    continue
             except (TypeError, ValueError, KeyError):
                 continue
-            return {"season": tmdb_season, "episode": tmdb_start + (tvdb_episode - 1)}
-        return None
+            matches.add((tmdb_season, tmdb_episode))
+        if len(matches) != 1:
+            return None
+        tmdb_season, tmdb_episode = next(iter(matches))
+        return {"season": tmdb_season, "episode": tmdb_episode}
 
     @staticmethod
     def _map_episode_via_anime_seasons(seasons: list[dict], offset: int, episode: int) -> dict | None:

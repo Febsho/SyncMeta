@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from src.config import AniListConfig, AppConfig, PublicMetaDBConfig, SimklConfig, SyncConfig
+from src.anilist_client import AniListClient
 from src.matcher import MatchResult
 from src.sync_service import SyncCancelled, SyncService, SyncStats
 from src.trakt_client import TraktAuthenticationError
@@ -307,6 +308,136 @@ class SyncServiceTests(unittest.TestCase):
         service._matcher = StubMatcher()
         service._pmdb = pmdb
         return service, pmdb
+
+    def test_anilist_consolidated_partial_progress_splits_to_pmdb_seasons(self) -> None:
+        """A 24-episode AniList entry can span two 12-episode PMDB seasons.
+
+        This exercises the actual legacy AniList history entry point with a
+        mocked provider response and only local PMDB writes. AniList reports a
+        single progress count (17), while the target API receives per-episode
+        `(tmdb_id, season, episode)` coordinates.
+        """
+        config = AppConfig(
+            anilist=AniListConfig(enabled=True, username="fixture"),
+            pmdb=PublicMetaDBConfig(api_key="fixture"),
+            sync=SyncConfig(anilist_sync_watched_history=True, dry_run=False),
+        )
+        service = SyncService(config)
+        pmdb = StubPMDBClient()
+        pmdb.anime_seasons_by_tmdb[9000] = [
+            {"season_number": 1, "episode_count": 12, "tmdb_season": 1,
+             "tmdb_episode_start": 1, "tmdb_episode_end": 12},
+            {"season_number": 2, "episode_count": 12, "tmdb_season": 2,
+             "tmdb_episode_start": 1, "tmdb_episode_end": 12},
+        ]
+        service._pmdb = pmdb
+        service._resolve_activity_item = lambda item: item  # type: ignore[method-assign]
+        service._lookup_fribb_entry = lambda *_args, **_kwargs: {  # type: ignore[method-assign]
+            "themoviedb_id": {"tv": 9000},
+            "season": {"tmdb": 1},
+            "episode_offset": {"tmdb": 0},
+        }
+
+        # A single list entry with 24 episodes and progress=17 is the source;
+        # the production client derives local episode rows from that count.
+        source_item = {
+            "title": "Fixture Anime", "media_type": "tv", "simkl_type": "anime",
+            "tmdb_id": 9000, "anilist_id": "100", "anilist_episode_count": 24,
+            "anilist_progress": 17, "anilist_watched_at": "2026-01-02T00:00:00Z",
+            "anime_identity": {"root_episode_offset": 0},
+        }
+        anilist = AniListClient(AniListConfig(username="fixture"))
+        anilist.get_status = lambda status: [source_item] if status == "COMPLETED" else []  # type: ignore[method-assign]
+        service._anilist_root_client = anilist
+        stats = service._sync_anilist_watched_history()
+
+        self.assertEqual(stats.items_fetched, 17)
+        self.assertEqual(stats.items_added, 17)
+        self.assertEqual(stats.items_skipped_unresolved, 0)
+        self.assertEqual(
+            [(row["season"], row["episode"]) for row in pmdb.watched],
+            [(1, episode) for episode in range(1, 13)]
+            + [(2, episode) for episode in range(1, 6)],
+        )
+        self.assertTrue(all(row["tmdb_id"] == 9000 and row["media_type"] == "tv"
+                            for row in pmdb.watched))
+
+    def test_anilist_derived_history_without_a_mapping_is_not_guessed(self) -> None:
+        config = AppConfig(
+            anilist=AniListConfig(enabled=True, username="fixture"),
+            pmdb=PublicMetaDBConfig(api_key="fixture"),
+            sync=SyncConfig(anilist_sync_watched_history=True, dry_run=False),
+        )
+        service = SyncService(config)
+        pmdb = StubPMDBClient()
+        pmdb.anime_seasons_by_tmdb[9000] = [
+            {"season_number": 1, "episode_count": 12, "tmdb_season": 1,
+             "tmdb_episode_start": 1},
+            {"season_number": 2, "episode_count": 12, "tmdb_season": 2,
+             "tmdb_episode_start": 1},
+        ]
+        service._pmdb = pmdb
+        service._resolve_activity_item = lambda item: item  # type: ignore[method-assign]
+        service._lookup_fribb_entry = lambda *_args, **_kwargs: None  # type: ignore[method-assign]
+
+        anilist = AniListClient(AniListConfig(username="fixture"))
+        anilist.get_status = lambda status: [{
+            "title": "Unmapped Anime", "media_type": "tv", "simkl_type": "anime",
+            "tmdb_id": 9000, "anilist_id": "101", "anilist_episode_count": 24,
+            "anilist_progress": 13, "anilist_watched_at": "2026-01-02T00:00:00Z",
+            "anime_identity": {"root_episode_offset": 0},
+        }] if status == "COMPLETED" else []  # type: ignore[method-assign]
+        service._anilist_root_client = anilist
+        stats = service._sync_anilist_watched_history()
+
+        self.assertEqual(stats.items_added, 0)
+        self.assertEqual(stats.items_skipped_unresolved, 13)
+        self.assertEqual(pmdb.watched, [])
+
+    def test_anilist_derived_history_with_conflicting_season_map_is_not_written(self) -> None:
+        config = AppConfig(
+            anilist=AniListConfig(enabled=True, username="fixture"),
+            pmdb=PublicMetaDBConfig(api_key="fixture"),
+            sync=SyncConfig(anilist_sync_watched_history=True, dry_run=False),
+        )
+        service = SyncService(config)
+        pmdb = StubPMDBClient()
+        pmdb.anime_seasons_by_tmdb[9000] = [
+            {"season_number": 3, "episode_count": 12, "tmdb_season": 2,
+             "tmdb_episode_start": 1},
+            {"season_number": 3, "episode_count": 12, "tmdb_season": 4,
+             "tmdb_episode_start": 1},
+        ]
+        service._pmdb = pmdb
+        service._resolve_activity_item = lambda item: item  # type: ignore[method-assign]
+        service._lookup_fribb_entry = lambda *_args, **_kwargs: {  # type: ignore[method-assign]
+            "themoviedb_id": {"tv": 9000}, "season": {"tvdb": 3},
+            "episode_offset": {"tvdb": 0},
+        }
+        anilist = AniListClient(AniListConfig(username="fixture"))
+        anilist.get_status = lambda status: [{
+            "title": "Ambiguous Anime", "media_type": "tv", "simkl_type": "anime",
+            "tmdb_id": 9000, "anilist_id": "102", "anilist_episode_count": 12,
+            "anilist_progress": 1, "anilist_watched_at": "2026-01-02T00:00:00Z",
+            "anime_identity": {"root_episode_offset": 0},
+        }] if status == "COMPLETED" else []  # type: ignore[method-assign]
+        service._anilist_root_client = anilist
+
+        stats = service._sync_anilist_watched_history()
+
+        self.assertEqual(stats.items_added, 0)
+        self.assertEqual(stats.items_skipped_unresolved, 1)
+        self.assertEqual(pmdb.watched, [])
+
+    def test_pmdb_tvdb_season_mapping_refuses_out_of_range_or_conflicting_rows(self) -> None:
+        mapper = SyncService._map_episode_via_tvdb_season
+        one = [{"season_number": 3, "episode_count": 12, "tmdb_season": 2,
+                "tmdb_episode_start": 1}]
+        self.assertEqual(mapper(one, 3, 12), {"season": 2, "episode": 12})
+        self.assertIsNone(mapper(one, 3, 13))
+        conflicting = one + [{"season_number": 3, "episode_count": 12,
+                              "tmdb_season": 4, "tmdb_episode_start": 1}]
+        self.assertIsNone(mapper(conflicting, 3, 5))
 
     def test_pmdb_watchlist_merge_reports_error_instead_of_crashing_on_trakt_auth_failure(self) -> None:
         config = AppConfig(
@@ -2515,6 +2646,10 @@ class SyncServiceTests(unittest.TestCase):
         anilist = self._StubAniListHistoryClient()
         service._anilist_root_client = anilist
         service._matcher = StubActivityMatcher()
+        service._lookup_fribb_entry = lambda *_args, **_kwargs: {  # type: ignore[method-assign]
+            "themoviedb_id": {"tv": 910}, "season": {"tmdb": 1},
+            "episode_offset": {"tmdb": 0},
+        }
         pmdb = StubPMDBClient()
         service._pmdb = pmdb
 
@@ -2536,6 +2671,10 @@ class SyncServiceTests(unittest.TestCase):
             service = SyncService(config)
             service._anilist_root_client = self._StubAniListHistoryClient()
             service._matcher = StubActivityMatcher()
+            service._lookup_fribb_entry = lambda *_args, **_kwargs: {  # type: ignore[method-assign]
+                "themoviedb_id": {"tv": 910}, "season": {"tmdb": 1},
+                "episode_offset": {"tmdb": 0},
+            }
             service._pmdb = pmdb
             results = service.run()
 

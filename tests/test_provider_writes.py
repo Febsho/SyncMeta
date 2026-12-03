@@ -11,7 +11,7 @@ from unittest.mock import patch
 from src.anilist_client import AniListClient
 from src.config import AniListConfig, SimklConfig, TraktConfig
 from src.mdblist_client import MdbListClient
-from src.providers import CATEGORY_DROPPED, CATEGORY_HISTORY, PmdbAdapter
+from src.providers import CATEGORY_DROPPED, CATEGORY_HISTORY, CATEGORY_WATCHLIST, PmdbAdapter
 from src.simkl_client import SimklClient
 from src.trakt_client import TraktClient
 
@@ -398,6 +398,39 @@ class EpisodeScopedHistoryTests(unittest.TestCase):
         )
         self.assertNotIn("shows", payload)
         self.assertEqual(payload["_dropped"], 1)
+
+    def test_pmdb_custom_lists_are_series_level_but_history_keeps_episode_coordinates(self) -> None:
+        class Client:
+            _config = type("Config", (), {"api_key": "fixture"})()
+
+            def __init__(self):
+                self.list_payloads = []
+                self.history_payloads = []
+
+            def add_items_to_list_batch(self, list_id, items):
+                self.list_payloads.append((list_id, list(items)))
+                return [{"success": True} for _ in items]
+
+            def mark_watched(self, tmdb_id, media_type, season=None, episode=None, watched_at=None):
+                self.history_payloads.append({
+                    "tmdb_id": tmdb_id, "media_type": media_type,
+                    "season": season, "episode": episode, "watched_at": watched_at,
+                })
+                return {"success": True}
+
+        client = Client()
+        adapter = PmdbAdapter(client)
+        planned = {"_syncmeta_planned": True, "tmdb_id": "9000", "media_type": "tv",
+                   "season": 2, "episode": 5}
+
+        adapter.add(CATEGORY_WATCHLIST, [planned], target_list="list:fixture-list")
+        adapter.add(CATEGORY_HISTORY, [{**planned, "watched_at": "2026-01-02T00:00:00Z"}])
+
+        self.assertEqual(client.list_payloads, [("fixture-list", [{"tmdb_id": 9000, "media_type": "tv"}])])
+        self.assertEqual(client.history_payloads, [{
+            "tmdb_id": 9000, "media_type": "tv", "season": 2, "episode": 5,
+            "watched_at": "2026-01-02T00:00:00Z",
+        }])
 
     def test_simkl_stamps_each_episode_rather_than_the_show(self) -> None:
         # Episodes of one show share an entry, so a show-level watched_at would
