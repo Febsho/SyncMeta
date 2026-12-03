@@ -89,8 +89,8 @@
     .options-col .form-row,.options-col .toggle-row{margin-bottom:0}
     .options-col .form-row{margin-bottom:0}
     .form-row{margin-bottom:14px}.form-row:last-child{margin-bottom:0}.form-row label{display:block;font-size:11px;font-weight:600;color:var(--z500);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
-    .form-row input[type=text],.form-row input[type=password],.form-row input[type=number],.form-row select{width:100%;padding:9px 12px;border-radius:6px;border:1px solid var(--z800);background:var(--z900);color:var(--z100);font-size:13px;font-family:inherit}
-    .form-row input:focus,.form-row select:focus{border-color:var(--accent)} .form-row input::placeholder{color:var(--z600)}
+    .form-row input[type=text],.form-row input[type=password],.form-row input[type=number],.form-row input[type=url],.form-row select{width:100%;padding:9px 12px;border-radius:6px;border:1px solid var(--z800);background:var(--z900);color:var(--z100);font-size:13px;font-family:inherit}
+    .form-row input:focus,.form-row select:focus{border-color:var(--accent)} .form-row input:focus-visible,.form-row select:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .form-row input::placeholder{color:var(--z600)}
     /* A visible focus ring for every keyboard-reachable control. The previous
        rule removed the outline and replaced it with a z700->z600 border shift of
        roughly 1.2:1 contrast, well under the 3:1 WCAG 2.4.11 minimum, and buttons
@@ -738,12 +738,11 @@
          and gave the whole page a horizontal scroll at narrow widths. */
       .settings-layout{grid-template-columns:minmax(0,1fr);padding:16px 0 48px;gap:0}
       .settings-sidebar{position:static;margin-bottom:4px}
-      .settings-nav{display:flex;flex-direction:row;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 0 1px;border-bottom:1px solid var(--z800);gap:0;background:transparent}
-      .settings-nav::-webkit-scrollbar{display:none}
-      .settings-nav-item{flex-shrink:0;white-space:nowrap;width:auto;padding:10px 14px;border-radius:0;margin-bottom:0;border-bottom:2px solid transparent;font-size:13px}
-      .settings-nav-item.active{background:transparent;border-bottom-color:var(--accent);color:var(--white)}
-      .settings-nav-item:hover{background:transparent}
-      .settings-nav-sep{display:none}
+      .settings-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+      .settings-nav-group,.settings-nav-sep{display:none}
+      .settings-nav-item{display:flex;align-items:center;min-width:0;min-height:46px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;margin:0;text-align:left;font-size:13px;white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+      .settings-nav-item.active{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent);color:var(--accent)}
+      .settings-nav-item:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
       .settings-page-title{font-size:18px}
       .settings-tab.active{padding-top:16px}
       .conn-grid{grid-template-columns:1fr}.dash-grid{grid-template-columns:1fr}
@@ -830,7 +829,7 @@
     html[data-theme="counterlock"] .hero-card{background:rgba(242,242,242,.9);border:2px solid #191919;border-radius:0;box-shadow:8px 8px 0 #191919}
     html[data-theme="counterlock"] .hero-badge,html[data-theme="counterlock"] .overline{font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em}
     html[data-theme="counterlock"] .card,html[data-theme="counterlock"] .panel,html[data-theme="counterlock"] .form-section,html[data-theme="counterlock"] .service-pill,html[data-theme="counterlock"] .btn,html[data-theme="counterlock"] input,html[data-theme="counterlock"] select,html[data-theme="counterlock"] .toast{border-radius:0}
-    html[data-theme="counterlock"] .btn-primary{background:var(--acid);border-color:#191919;color:#191919;box-shadow:3px 3px 0 #191919}
+    html[data-theme="counterlock"] .btn-primary{background:var(--acid);border-color:#191919;color:#191919}
     html[data-theme="counterlock"] .btn-primary:hover{background:#dadada}
     html[data-theme="counterlock"] .panel-header,html[data-theme="counterlock"] .settings-group-title,html[data-theme="counterlock"] .nav-link{font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
     html[data-theme="counterlock"] .log-console{background:#191919;color:#e9e9e9}
@@ -1205,9 +1204,16 @@
     .list-bulk-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
     .watchlist-service{min-width:0;border:1px solid var(--z800);border-radius:12px;padding:12px;background:var(--z950)}
     .watchlist-service .sync-choice{margin-bottom:8px}.watchlist-service-tools{display:flex;gap:8px;align-items:center;margin:8px 0}
-    .watchlist-service-tools input{min-width:0;flex:1}.watchlist-poster-strip{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-inline:contain;padding:8px 0 12px;scroll-snap-type:x proximity}
-    .watchlist-poster-card{flex:0 0 94px;min-width:0;scroll-snap-align:start}.watchlist-poster-card img,.watchlist-poster-fallback{display:block;width:94px;height:141px;object-fit:cover;border-radius:8px;background:var(--z800)}
-    .watchlist-poster-fallback{padding:10px;display:grid;place-items:center;text-align:center;color:var(--z400);font-size:11px;overflow-wrap:anywhere}.watchlist-poster-card small{display:block;margin-top:5px;color:var(--z300);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+    .watchlist-service-tools input{min-width:0;flex:1}.watchlist-poster-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:16px;padding:12px 0 16px;align-items:start}
+    .watchlist-poster-card{min-width:0}.watchlist-poster-card button{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:zoom-in}
+    .watchlist-poster-card img,.watchlist-poster-fallback{display:block;width:100%;aspect-ratio:2/3;height:auto;object-fit:cover;border-radius:9px;background:var(--z800)}
+    .watchlist-poster-card button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:9px}
+    .watchlist-poster-fallback{padding:10px;display:grid;place-items:center;text-align:center;color:var(--z400);font-size:12px;overflow-wrap:anywhere}.watchlist-poster-card small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:7px;color:var(--z300);font-size:12px;line-height:1.4;overflow-wrap:anywhere;min-height:2.8em}
+    .watchlist-poster-dialog{width:min(92vw,720px);max-width:720px;border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--surface);color:var(--z100)}
+    .watchlist-poster-dialog::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(3px)}
+    .watchlist-poster-dialog figure{display:grid;grid-template-columns:minmax(180px,300px) minmax(0,1fr);align-items:center;gap:22px;margin:0}
+    .watchlist-poster-dialog img{display:block;width:100%;max-height:78vh;object-fit:contain;border-radius:9px;background:var(--z900)}
+    .watchlist-poster-dialog figcaption{font-size:18px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}.watchlist-poster-dialog .btn{margin-top:16px}
     .sync-route-group{border:1px solid var(--z800);border-radius:14px;padding:0 12px 12px;margin:12px 0;background:var(--z950)}
     .sync-route-group>summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;padding:15px 4px;list-style:none}
     .sync-route-group>summary::-webkit-details-marker{display:none}.sync-route-group>summary .catalog-note{margin-left:auto}
@@ -1281,6 +1287,8 @@
     html[data-mode="light"]{--surface:#ffffff;--line:#e1e1e1;--label:#6a6a6a;--accent:#5e5e5e;--accent2:#656565}
     html[data-mode="light"] nav{background:rgba(251,251,251,.94)}
     @media(max-width:860px){.settings-layout{grid-template-columns:minmax(0,1fr);gap:20px}.settings-sidebar{position:static}.settings-nav{border-radius:12px}.settings-nav-item{width:auto;flex-shrink:0;margin:0}.conn-card{padding:0}.rewatch-settings{padding:18px}}
+    @media(max-width:700px){.settings-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border:1px solid var(--line)}.settings-nav-group{display:none}.settings-nav-item{min-height:46px;width:100%;min-width:0;white-space:normal;margin:0;border:1px solid var(--line);border-radius:9px;text-align:left;line-height:1.25}.settings-nav-item.active{border-bottom-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}.watchlist-poster-strip{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px}}
+    @media(max-width:420px){.watchlist-poster-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.watchlist-poster-dialog figure{grid-template-columns:minmax(0,1fr);gap:14px}.watchlist-poster-dialog img{max-height:62vh}.settings-nav{gap:7px;padding:8px}.settings-nav-item{padding:9px 10px}}
     @media(max-width:480px){.rewatch-row{padding:14px;gap:12px}.rewatch-brand{gap:10px}.connections-save .btn{width:100%}.nav-inner{gap:8px}.nav-links{overflow-x:auto;min-width:0}.nav-tools{flex-shrink:0}.nav-kbd{display:none}}
     html[data-theme="syncmeta"][data-mode="light"] .conn-card,
     html[data-theme="syncmeta"][data-mode="light"] .rewatch-settings{background:#ffffff}
@@ -11413,9 +11421,16 @@
     let mainWatchlistMode = 'additive';
     const mainWatchlistPreviews = new Map();
     const mainWatchlistPreviewRequests = new Map();
+    function openWatchlistPoster(src,title) {
+      const dialog=el('watchlist-poster-dialog');
+      if (!dialog || !src) return;
+      el('watchlist-poster-image').src=src;
+      el('watchlist-poster-title').textContent=title || 'Poster';
+      dialog.showModal();
+    }
     function watchlistServiceCard(provider) {
       const state = mainWatchlistPreviews.get(provider.key);
-      const posters = state?.items?.map(item => `<div class="watchlist-poster-card">${item.poster_url ? `<img src="${escAttr(item.poster_url)}" alt="" loading="lazy">` : `<div class="watchlist-poster-fallback">${esc(item.title)}</div>`}<small>${esc(item.title)}${item.year ? ` · ${esc(String(item.year))}` : ''}</small></div>`).join('') || '';
+      const posters = state?.items?.map(item => `<div class="watchlist-poster-card">${item.poster_url ? `<button type="button" data-poster-open data-poster-src="${escAttr(item.poster_url)}" data-poster-title="${escAttr(item.title)}${item.year ? ` · ${escAttr(String(item.year))}` : ''}" aria-label="View poster: ${escAttr(item.title)}"><img src="${escAttr(item.poster_url)}" alt="" loading="lazy"></button>` : `<div class="watchlist-poster-fallback">${esc(item.title)}</div>`}<small>${esc(item.title)}${item.year ? ` · ${esc(String(item.year))}` : ''}</small></div>`).join('') || '';
       return `<div class="watchlist-service"><label class="sync-choice service-choice"><input type="radio" name="main-watchlist-source" value="${escAttr(provider.key)}" ${provider.key === mainWatchlistSource ? 'checked' : ''}>${serviceMark(provider.key)}<span><strong>${esc(provider.label)}</strong><small>${provider.key === mainWatchlistSource ? 'Selected source · read only' : 'Watchlist / Plan to Watch'}</small>${state ? `<small>${state.count} titles · ${state.matched} matches</small>` : ''}</span></label>
         <div class="watchlist-service-tools"><input type="search" data-watchlist-filter="${escAttr(provider.key)}" placeholder="Filter titles…" value="${escAttr(state?.query || '')}" aria-label="Filter ${escAttr(provider.label)} watchlist"><button class="btn btn-sm" type="button" data-watchlist-preview="${escAttr(provider.key)}">${state ? 'Refresh' : 'Show posters'}</button></div>
         ${state ? `<div class="watchlist-poster-strip" aria-label="${escAttr(provider.label)} watchlist titles">${posters || '<span class="catalog-note">No matching titles.</span>'}</div>${state.has_more ? `<button class="btn btn-sm" type="button" data-watchlist-more="${escAttr(provider.key)}">Show more · ${state.items.length} of ${state.matched}</button>` : ''}${!state.posters_available ? '<div class="catalog-note">Add a TMDB key in Connections for posters; titles remain visible.</div>' : ''}` : ''}</div>`;
@@ -11457,6 +11472,7 @@
       node.querySelectorAll('input[name="main-watchlist-source"]').forEach(input => input.addEventListener('change',()=>{mainWatchlistSource=input.value;renderMainWatchlistBuilder();}));
       node.querySelectorAll('[data-watchlist-preview]').forEach(button => button.addEventListener('click',()=>loadMainWatchlistPreview(button.dataset.watchlistPreview,{refresh:true})));
       node.querySelectorAll('[data-watchlist-more]').forEach(button => button.addEventListener('click',()=>loadMainWatchlistPreview(button.dataset.watchlistMore,{more:true})));
+      node.querySelectorAll('[data-poster-open]').forEach(button => button.addEventListener('click',()=>openWatchlistPoster(button.dataset.posterSrc,button.dataset.posterTitle)));
       node.querySelectorAll('[data-watchlist-filter]').forEach(input => {let timer;input.addEventListener('input',()=>{clearTimeout(timer);const provider=input.dataset.watchlistFilter;timer=setTimeout(()=>loadMainWatchlistPreview(provider),350);});});
       node.querySelectorAll('[data-main-watchlist-target]').forEach(input => input.addEventListener('change',()=>{if(input.checked)mainWatchlistTargets.add(input.value);else mainWatchlistTargets.delete(input.value);renderMainWatchlistBuilder();}));
       el('main-watchlist-mode')?.addEventListener('change',event=>{mainWatchlistMode=event.target.value;renderMainWatchlistBuilder();});
@@ -12812,5 +12828,6 @@
       }
     }
   </script>
+  <dialog class="watchlist-poster-dialog" id="watchlist-poster-dialog" aria-labelledby="watchlist-poster-title"><figure><img id="watchlist-poster-image" alt=""><figcaption id="watchlist-poster-title"></figcaption></figure><button class="btn" type="button" onclick="document.getElementById('watchlist-poster-dialog').close()">Close</button></dialog>
 </body>
 </html>

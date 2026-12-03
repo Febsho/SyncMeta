@@ -41,6 +41,23 @@ class SyncUiContractTests(unittest.TestCase):
         self.assertIn(":focus-visible", self.html)
         self.assertIn("prefers-reduced-motion:reduce", self.html)
 
+    def test_watchlist_posters_use_spacious_grid_and_keyboard_accessible_large_view(self) -> None:
+        self.assertIn("grid-template-columns:repeat(auto-fill,minmax(112px,1fr))", self.html)
+        self.assertIn('data-poster-open', self.html)
+        self.assertIn('id="watchlist-poster-dialog"', self.html)
+        self.assertIn("openWatchlistPoster(button.dataset.posterSrc,button.dataset.posterTitle)", self.html)
+        self.assertIn("cursor:zoom-in", self.html)
+
+    def test_notification_url_inputs_share_form_style_and_visible_focus(self) -> None:
+        self.assertIn(".form-row input[type=url]", self.html)
+        self.assertIn(".form-row input:focus-visible", self.html)
+
+    def test_mobile_settings_categories_wrap_in_touch_sized_grid(self) -> None:
+        self.assertIn("@media(max-width:700px){.settings-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))", self.html)
+        self.assertIn(".settings-nav-item{min-height:46px", self.html)
+        self.assertIn(".settings-nav-group{display:none}", self.html)
+        self.assertIn("aria-current", self.html)
+
 
 if __name__ == "__main__":
     unittest.main()
